@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IS 340 · Chapter 8 · Learning and Decision Making</title>
+<style>
+/* ============ RESET ============ */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#061e28;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+
+/* ============ COLOR TOKENS ============ */
+:root{
+  --sapphire:#126180;
+  --sapphire-2:#0d4f69;
+  --sapphire-3:#08313f;
+  --sapphire-4:#1a7ea3;
+  --sky:#56b4d3;
+  --sky-2:#8fd4ea;
+  --pale:#eaf4f8;
+  --mist:#f6fbfc;
+  --amber:#e79a2b;
+  --amber-2:#cf851d;
+  --good:#2f9e6b;
+  --good-bg:#e5f4ec;
+  --bad:#cf5a4f;
+  --bad-bg:#fbeae8;
+  --ink:#0c2a35;
+  --slate:#517081;
+  --line:#d3e3ea;
+  --white:#ffffff;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
+
+/* ============ STAGE / SCALING ============ */
+#stage{
+  position:fixed;left:50%;top:50%;
+  width:1280px;height:720px;
+  transform-origin:center center;
+  background:var(--mist);
+  overflow:hidden;
+  box-shadow:0 30px 90px rgba(0,0,0,.55);
+}
+
+/* ============ SLIDE BASE ============ */
+.slide{
+  position:absolute;inset:0;
+  display:none;
+  flex-direction:column;
+  padding:52px 64px 60px;
+  background:var(--mist);
+}
+.slide.active{display:flex;animation:slk .5s cubic-bezier(.22,.61,.36,1)}
+@keyframes slk{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* ============ SIGNATURE: NODE MOTIF ============ */
+.nodes{display:flex;align-items:center;gap:0}
+.nodes .dot{width:9px;height:9px;border-radius:50%;background:var(--sapphire)}
+.nodes .ln{width:26px;height:2px;background:var(--sapphire);opacity:.5}
+.nodes.lite .dot{background:var(--sky-2)}
+.nodes.lite .ln{background:var(--sky-2)}
+
+/* ============ TYPOGRAPHY ============ */
+.eyebrow{
+  display:inline-flex;align-items:center;gap:12px;
+  font-size:14px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--sapphire);margin-bottom:16px;
+}
+.eyebrow .tag{background:var(--sapphire);color:#fff;padding:4px 11px;border-radius:4px;letter-spacing:.16em;font-size:12.5px}
+h1.title{font-size:64px;font-weight:800;line-height:1.02;color:var(--ink);letter-spacing:-.02em}
+h2.head{font-size:40px;font-weight:800;line-height:1.06;color:var(--ink);letter-spacing:-.015em;margin-bottom:8px}
+h2.head .accent{color:var(--sapphire)}
+.subhead{font-size:19px;color:var(--slate);font-weight:500;line-height:1.5}
+p.body{font-size:19px;line-height:1.62;color:#254651}
+.lead{font-size:22px;line-height:1.55;color:#213f4a;font-weight:500}
+strong{color:var(--sapphire);font-weight:700}
+.term{color:var(--sapphire);font-weight:800}
+
+/* header rule under h2 */
+.h-rule{height:4px;width:66px;background:var(--amber);border-radius:3px;margin:14px 0 26px}
+
+/* ============ LAYOUT HELPERS ============ */
+.row{display:flex;gap:26px}
+.col{flex:1;min-width:0}
+.grow{flex:1;min-height:0}
+.center{align-items:center;justify-content:center;text-align:center}
+.fill{flex:1;display:flex;flex-direction:column}
+
+/* ============ CARDS ============ */
+.card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:22px 24px;box-shadow:0 6px 20px rgba(18,97,128,.06)}
+.card.pale{background:var(--pale);border-color:#c6ddE6}
+.def{border-left:6px solid var(--sapphire);background:var(--white);border-radius:0 12px 12px 0;padding:18px 24px;box-shadow:0 8px 24px rgba(18,97,128,.08)}
+.def .lab{font-size:13px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--amber-2);margin-bottom:6px}
+.def .word{font-size:23px;font-weight:800;color:var(--ink);margin-bottom:6px}
+.def .txt{font-size:17px;line-height:1.5;color:#33525d}
+
+.chip{display:inline-block;background:var(--pale);color:var(--sapphire);border:1px solid #bcd8e2;border-radius:20px;padding:6px 15px;font-size:15px;font-weight:600;margin:4px 6px 4px 0}
+
+/* icon badges */
+.badge{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;background:var(--sapphire);flex:none}
+.badge.amber{background:var(--amber)}
+.badge.sky{background:var(--sapphire-4)}
+
+/* ============ SECTION DIVIDER ============ */
+.divider{
+  background:linear-gradient(135deg,var(--sapphire-3) 0%,var(--sapphire) 62%,var(--sapphire-4) 130%);
+  color:#fff;justify-content:center;padding:52px 80px;
+}
+.divider::before{
+  content:"";position:absolute;inset:0;
+  background-image:radial-gradient(rgba(255,255,255,.10) 1.4px,transparent 1.5px);
+  background-size:30px 30px;opacity:.5;
+}
+.divider .dnum{position:relative;font-size:150px;font-weight:800;line-height:.8;color:rgba(255,255,255,.16);letter-spacing:-.03em}
+.divider .deye{position:relative;font-size:15px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--sky-2);margin:22px 0 12px}
+.divider h2{position:relative;font-size:56px;font-weight:800;line-height:1.03;letter-spacing:-.02em;max-width:900px}
+.divider .dsub{position:relative;font-size:20px;color:#cfeaf4;margin-top:20px;max-width:760px;line-height:1.5}
+
+/* ============ TABLES ============ */
+.tbl{width:100%;border-collapse:collapse;font-size:16px;border-radius:12px;overflow:hidden;box-shadow:0 8px 24px rgba(18,97,128,.08)}
+.tbl th{background:var(--sapphire);color:#fff;text-align:left;padding:13px 18px;font-weight:700;font-size:15px;letter-spacing:.02em}
+.tbl td{padding:12px 18px;border-bottom:1px solid var(--line);color:#33525d;background:#fff;line-height:1.4}
+.tbl tr:nth-child(even) td{background:var(--pale)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl .k{font-weight:700;color:var(--sapphire)}
+
+/* ============ FIGURE FLOW DIAGRAMS ============ */
+.flow{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap}
+.fbox{background:#fff;border:2px solid var(--sapphire);border-radius:12px;padding:16px 20px;text-align:center;min-width:150px;box-shadow:0 6px 18px rgba(18,97,128,.10)}
+.fbox .ft{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sapphire);margin-bottom:6px}
+.fbox .fd{font-size:15px;color:#38555f;line-height:1.35}
+.farrow{color:var(--amber);font-size:30px;font-weight:800;margin:0 12px}
+
+/* ============ FOOTER / CHROME ============ */
+.foot{position:absolute;left:0;right:0;bottom:0;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:12px;color:var(--slate);letter-spacing:.05em;border-top:1px solid var(--line);background:var(--mist)}
+.foot .lg{font-weight:800;color:var(--sapphire);letter-spacing:.08em}
+.divider .foot{background:transparent;border-top:1px solid rgba(255,255,255,.15);color:#bfe2ee}
+.divider .foot .lg{color:#fff}
+
+/* progress */
+#prog{position:fixed;left:0;top:0;height:4px;background:var(--amber);z-index:60;transition:width .35s ease;box-shadow:0 0 8px rgba(231,154,43,.6)}
+
+/* nav buttons */
+.nav{position:fixed;bottom:20px;right:22px;z-index:60;display:flex;gap:9px;align-items:center}
+.nav button{width:44px;height:44px;border:none;border-radius:11px;background:rgba(18,97,128,.92);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .12s,background .18s}
+.nav button:hover{background:var(--amber);transform:translateY(-2px)}
+.nav .count{background:rgba(8,49,63,.92);color:#fff;height:44px;border-radius:11px;display:flex;align-items:center;padding:0 15px;font-size:14px;font-weight:700;letter-spacing:.06em;font-family:var(--mono);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.hint{position:fixed;bottom:24px;left:22px;z-index:60;font-size:12px;color:#7fa9ba;letter-spacing:.04em;background:rgba(8,49,63,.6);padding:7px 12px;border-radius:8px}
+
+/* interactive banner tag */
+.livetag{display:inline-flex;align-items:center;gap:9px;background:var(--amber);color:#3a2705;font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:6px 14px;border-radius:6px}
+.livetag .pulse{width:9px;height:9px;border-radius:50%;background:#3a2705;animation:pl 1.4s infinite}
+@keyframes pl{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ====================================================== */
+/* ================= TOOL SHARED SHELL =================== */
+/* ====================================================== */
+.lab{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 34px rgba(18,97,128,.10);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.lab-top{background:linear-gradient(100deg,var(--sapphire) 0%,var(--sapphire-4) 100%);color:#fff;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex:none}
+.lab-top .lt-name{font-size:17px;font-weight:800;letter-spacing:.01em;display:flex;align-items:center;gap:11px}
+.lab-top .lt-name .ic{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:16px}
+.lab-top .lt-sub{font-size:13px;color:#d6eef6;font-weight:600}
+.lab-body{padding:20px 24px;display:flex;flex-direction:column;min-height:0;flex:1}
+
+.btn{border:none;border-radius:10px;background:var(--sapphire);color:#fff;font-size:15px;font-weight:700;padding:11px 20px;cursor:pointer;transition:background .16s,transform .1s;font-family:inherit}
+.btn:hover{background:var(--sapphire-2);transform:translateY(-1px)}
+.btn.amber{background:var(--amber);color:#3a2705}
+.btn.amber:hover{background:var(--amber-2);color:#fff}
+.btn.ghost{background:#fff;color:var(--sapphire);border:2px solid var(--sapphire)}
+.btn.ghost:hover{background:var(--pale)}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.btn.sm{padding:8px 15px;font-size:14px}
+
+.scorepill{font-family:var(--mono);font-size:14px;font-weight:700;background:rgba(255,255,255,.18);padding:6px 13px;border-radius:20px;color:#fff}
+
+/* ===== TOOL 1: Reinforcement Contingencies (rc-) ===== */
+.rc-wrap{display:flex;gap:24px;flex:1;min-height:0}
+.rc-matrix{display:grid;grid-template-columns:118px 1fr 1fr;grid-template-rows:44px 1fr 1fr;gap:8px;width:560px;flex:none}
+.rc-lblv,.rc-lblh{display:flex;align-items:center;justify-content:center;text-align:center;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);line-height:1.2}
+.rc-lblv{writing-mode:vertical-rl;transform:rotate(180deg)}
+.rc-cell{border-radius:12px;padding:14px;cursor:pointer;border:3px solid transparent;transition:all .16s;display:flex;flex-direction:column;justify-content:center;position:relative}
+.rc-cell .rcn{font-size:17px;font-weight:800;margin-bottom:5px}
+.rc-cell .rcd{font-size:12.5px;line-height:1.3;opacity:.9}
+.rc-cell:hover{transform:scale(1.03)}
+.rc-pos{background:#e2f3ea;color:#1d7a4f;border-color:#bfe6d0}
+.rc-neg{background:#fdeede;color:#b57415;border-color:#f4d7a8}
+.rc-pun{background:#fbe6e3;color:#bb4d43;border-color:#f2c6bf}
+.rc-ext{background:#e9eef2;color:#4a6675;border-color:#cdd9e0}
+.rc-cell.picked{border-color:var(--sapphire);box-shadow:0 0 0 4px rgba(18,97,128,.15)}
+.rc-cell.right{border-color:var(--good);box-shadow:0 0 0 4px rgba(47,158,107,.22)}
+.rc-cell.wrong{border-color:var(--bad);box-shadow:0 0 0 4px rgba(207,90,79,.22)}
+.rc-side{flex:1;display:flex;flex-direction:column;min-width:0}
+.rc-scenario{background:var(--pale);border:1px solid #c6ddE6;border-radius:14px;padding:20px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.rc-scenario .rq{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--amber-2);margin-bottom:10px}
+.rc-scenario .rtext{font-size:20px;line-height:1.45;color:var(--ink);font-weight:600}
+.rc-fb{margin-top:14px;padding:14px 16px;border-radius:12px;font-size:15px;line-height:1.45;display:none}
+.rc-fb.show{display:block;animation:slk .3s}
+.rc-fb.ok{background:var(--good-bg);color:#1d6a48;border:1px solid #b6e0c8}
+.rc-fb.no{background:var(--bad-bg);color:#a8453b;border:1px solid #eec3bc}
+.rc-fb b{color:inherit}
+
+/* ===== TOOL 2: Schedules Simulator (sr-) ===== */
+.sr-picker{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.sr-tab{border:2px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;cursor:pointer;font-size:14px;font-weight:700;color:var(--slate);transition:all .15s;text-align:center}
+.sr-tab .sre{font-size:11px;font-weight:600;color:#8aa4b0;display:block;margin-top:2px}
+.sr-tab:hover{border-color:var(--sapphire-4)}
+.sr-tab.on{background:var(--sapphire);color:#fff;border-color:var(--sapphire)}
+.sr-tab.on .sre{color:#cfeaf4}
+.sr-main{display:flex;gap:22px;flex:1;min-height:0}
+.sr-stage{flex:1;background:var(--sapphire-3);border-radius:14px;padding:20px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.sr-stage .srtitle{color:#fff;font-size:16px;font-weight:800;margin-bottom:4px}
+.sr-stage .srex{color:var(--sky-2);font-size:13.5px;margin-bottom:14px}
+.sr-track{flex:1;position:relative;border-left:2px solid rgba(255,255,255,.25);border-bottom:2px solid rgba(255,255,255,.25);margin:6px 0 4px}
+.sr-token{position:absolute;bottom:0;width:14px;border-radius:4px 4px 0 0;transition:height .3s ease}
+.sr-behav{background:#7fcfe6}
+.sr-reward{background:var(--amber)}
+.sr-axis{display:flex;justify-content:space-between;color:#89b8c8;font-size:11px;margin-top:2px}
+.sr-ctrl{width:270px;flex:none;display:flex;flex-direction:column;gap:12px}
+.sr-work{background:linear-gradient(135deg,var(--amber),#f0b656);border:none;border-radius:14px;padding:22px;color:#3a2705;font-size:19px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(231,154,43,.35);transition:transform .08s}
+.sr-work:active{transform:scale(.96)}
+.sr-stat{background:var(--pale);border-radius:12px;padding:14px 16px;border:1px solid #c6ddE6}
+.sr-stat .srl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
+.sr-stat .srv{font-size:30px;font-weight:800;color:var(--sapphire);font-family:var(--mono)}
+.sr-perf{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.sr-perf .srl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:8px}
+.sr-bar{height:16px;border-radius:8px;background:#e6eef2;overflow:hidden}
+.sr-bar .srfill{height:100%;background:linear-gradient(90deg,var(--sapphire),var(--amber));border-radius:8px;transition:width .4s ease;width:0}
+.sr-perf .srnote{font-size:13px;color:#38555f;margin-top:8px;line-height:1.35}
+
+/* ===== TOOL 3: Knowledge Sorter (kt-) ===== */
+.kt-top{display:flex;gap:16px;margin-bottom:14px}
+.kt-bucket{flex:1;border-radius:14px;padding:14px 16px;text-align:center;border:2px dashed}
+.kt-exp{background:#e8f2f7;border-color:var(--sapphire)}
+.kt-tac{background:#fdf2e3;border-color:var(--amber)}
+.kt-bucket .ktb-h{font-size:17px;font-weight:800;margin-bottom:3px}
+.kt-exp .ktb-h{color:var(--sapphire)}
+.kt-tac .ktb-h{color:var(--amber-2)}
+.kt-bucket .ktb-d{font-size:12.5px;color:#546b76;line-height:1.3}
+.kt-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px;display:flex;align-items:center;gap:16px;box-shadow:0 4px 14px rgba(18,97,128,.06);transition:opacity .3s}
+.kt-card .ktq{flex:1;font-size:17px;color:var(--ink);font-weight:600;line-height:1.3}
+.kt-card .ktbtns{display:flex;gap:8px;flex:none}
+.kt-pick{border:2px solid;border-radius:9px;padding:9px 15px;font-size:14px;font-weight:700;cursor:pointer;background:#fff;transition:all .14s}
+.kt-pick.e{border-color:var(--sapphire);color:var(--sapphire)}
+.kt-pick.e:hover{background:var(--sapphire);color:#fff}
+.kt-pick.t{border-color:var(--amber);color:var(--amber-2)}
+.kt-pick.t:hover{background:var(--amber);color:#fff}
+.kt-card.done{opacity:.6}
+.kt-card .ktres{flex:none;font-size:14px;font-weight:700;padding:6px 12px;border-radius:8px;display:none}
+.kt-card.done .ktbtns{display:none}
+.kt-card.done .ktres{display:block}
+.kt-card .ktres.ok{background:var(--good-bg);color:var(--good)}
+.kt-card .ktres.no{background:var(--bad-bg);color:var(--bad)}
+
+/* ===== TOOL 4: Behavioral Modeling (bm-) ===== */
+.bm-steps{display:flex;gap:12px;margin-bottom:18px}
+.bm-step{flex:1;background:#fff;border:2px solid var(--line);border-radius:12px;padding:14px;text-align:center;opacity:.45;transition:all .3s;position:relative}
+.bm-step.on{opacity:1;border-color:var(--sapphire);box-shadow:0 8px 22px rgba(18,97,128,.14);transform:translateY(-4px)}
+.bm-step.done{opacity:.85;border-color:var(--good)}
+.bm-step .bmn{width:34px;height:34px;border-radius:50%;background:var(--pale);color:var(--sapphire);font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:16px;transition:all .3s}
+.bm-step.on .bmn{background:var(--sapphire);color:#fff}
+.bm-step.done .bmn{background:var(--good);color:#fff}
+.bm-step .bmt{font-size:14px;font-weight:800;color:var(--ink);line-height:1.2}
+.bm-detail{background:var(--pale);border:1px solid #c6ddE6;border-radius:14px;padding:22px 26px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.bm-detail .bmdlab{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--amber-2);margin-bottom:8px}
+.bm-detail .bmdh{font-size:26px;font-weight:800;color:var(--ink);margin-bottom:10px}
+.bm-detail .bmdtxt{font-size:18px;line-height:1.5;color:#33525d;margin-bottom:14px}
+.bm-detail .bmdex{background:#fff;border-left:5px solid var(--sapphire);border-radius:0 10px 10px 0;padding:12px 16px;font-size:16px;line-height:1.45;color:#38555f}
+.bm-detail .bmdex b{color:var(--sapphire)}
+.bm-nav{display:flex;gap:10px;justify-content:center;margin-top:16px}
+
+/* ===== TOOL 5: Goal Orientation Assessment (go-) ===== */
+.go-body{display:flex;gap:22px;flex:1;min-height:0}
+.go-items{flex:1.5;display:flex;flex-direction:column;min-height:0}
+.go-scroll{overflow-y:auto;padding-right:8px;flex:1}
+.go-scroll::-webkit-scrollbar{width:7px}
+.go-scroll::-webkit-scrollbar-thumb{background:var(--sky);border-radius:4px}
+.go-q{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin-bottom:8px}
+.go-q .goqt{font-size:15px;color:var(--ink);line-height:1.35;margin-bottom:9px;font-weight:500}
+.go-q .goqt .num{color:var(--sapphire);font-weight:800;margin-right:6px}
+.go-scale{display:flex;gap:6px}
+.go-opt{flex:1;border:1.5px solid var(--line);border-radius:8px;padding:7px 0;text-align:center;font-size:14px;font-weight:700;color:var(--slate);cursor:pointer;transition:all .12s}
+.go-opt:hover{border-color:var(--sapphire-4);background:var(--pale)}
+.go-opt.sel{background:var(--sapphire);color:#fff;border-color:var(--sapphire)}
+.go-side{flex:1;display:flex;flex-direction:column;gap:12px}
+.go-scaleleg{font-size:11.5px;color:var(--slate);display:flex;justify-content:space-between;margin-bottom:12px;padding:0 2px}
+.go-result{background:var(--pale);border:1px solid #c6ddE6;border-radius:14px;padding:18px;flex:1;display:flex;flex-direction:column}
+.go-result .gorh{font-size:16px;font-weight:800;color:var(--ink);margin-bottom:14px}
+.go-dim{margin-bottom:14px}
+.go-dim .god-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.go-dim .god-name{font-size:14px;font-weight:700;color:var(--ink)}
+.go-dim .god-score{font-family:var(--mono);font-size:14px;font-weight:800;color:var(--sapphire)}
+.go-dim .god-bar{height:14px;background:#dde8ed;border-radius:7px;overflow:hidden}
+.go-dim .god-fill{height:100%;border-radius:7px;transition:width .6s ease;width:0}
+.go-dim .god-lvl{font-size:12px;margin-top:4px;font-weight:600}
+.go-empty{color:var(--slate);font-size:15px;line-height:1.5;text-align:center;margin:auto;padding:20px}
+
+/* ===== TOOL 6: Programmed vs Nonprogrammed flow (pf-) ===== */
+.pf-top{display:flex;gap:16px;align-items:stretch;margin-bottom:14px}
+.pf-scenario{flex:1;background:var(--pale);border:1px solid #c6ddE6;border-radius:12px;padding:16px 18px}
+.pf-scenario .pfl{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--amber-2);margin-bottom:6px}
+.pf-scenario .pft{font-size:18px;line-height:1.4;color:var(--ink);font-weight:600}
+.pf-q{background:#fff;border:2px solid var(--sapphire);border-radius:12px;padding:14px 18px;text-align:center;margin-bottom:14px}
+.pf-q .pfqt{font-size:18px;font-weight:700;color:var(--ink);margin-bottom:12px}
+.pf-q .pfbtns{display:flex;gap:12px;justify-content:center}
+.pf-paths{display:flex;gap:16px;flex:1;min-height:0}
+.pf-path{flex:1;border-radius:14px;padding:16px;border:2px solid;opacity:.4;transition:all .4s;display:flex;flex-direction:column}
+.pf-prog{background:#e6f3ec;border-color:var(--good)}
+.pf-nonprog{background:#fbe9e6;border-color:var(--bad)}
+.pf-path.lit{opacity:1;box-shadow:0 10px 26px rgba(0,0,0,.10)}
+.pf-path .pfph{font-size:16px;font-weight:800;margin-bottom:4px}
+.pf-prog .pfph{color:#1d7a4f}
+.pf-nonprog .pfph{color:#b8483c}
+.pf-path .pfpd{font-size:13px;margin-bottom:12px;line-height:1.35}
+.pf-prog .pfpd{color:#2c6b4c}
+.pf-nonprog .pfpd{color:#9d4238}
+.pf-node{background:#fff;border-radius:9px;padding:9px 12px;font-size:13.5px;color:#33525d;margin-bottom:7px;display:flex;align-items:center;gap:9px;box-shadow:0 3px 9px rgba(0,0,0,.05);opacity:0;transform:translateX(-8px);transition:all .35s}
+.pf-node.show{opacity:1;transform:translateX(0)}
+.pf-node .pfstep{width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.pf-prog .pfstep{background:var(--good)}
+.pf-nonprog .pfstep{background:var(--bad)}
+
+/* ===== TOOL 7: Rational Decision Builder (rd-) ===== */
+.rd-body{display:flex;gap:20px;flex:1;min-height:0}
+.rd-left{flex:1.3;display:flex;flex-direction:column;min-height:0}
+.rd-scenario{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.rd-schip{border:2px solid var(--line);background:#fff;border-radius:20px;padding:7px 14px;font-size:13.5px;font-weight:700;color:var(--slate);cursor:pointer;transition:all .14s}
+.rd-schip.on{background:var(--sapphire);color:#fff;border-color:var(--sapphire)}
+.rd-schip:hover{border-color:var(--sapphire-4)}
+.rd-matrix{overflow:auto;flex:1;border:1px solid var(--line);border-radius:12px}
+.rd-tbl{width:100%;border-collapse:collapse;font-size:14px}
+.rd-tbl th{background:var(--sapphire);color:#fff;padding:9px 10px;text-align:center;font-weight:700;font-size:13px;position:sticky;top:0}
+.rd-tbl th.crit{min-width:96px}
+.rd-tbl td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:center;background:#fff}
+.rd-tbl td.alt{text-align:left;font-weight:700;color:var(--ink);font-size:14px}
+.rd-tbl tr:nth-child(even) td{background:var(--pale)}
+.rd-stars{display:flex;gap:2px;justify-content:center}
+.rd-star{cursor:pointer;font-size:16px;color:#cdd9e0;transition:color .1s;line-height:1}
+.rd-star.fill{color:var(--amber)}
+.rd-weightrow td{background:#eef6f9 !important;padding:6px 8px}
+.rd-wt{width:52px;border:1px solid var(--line);border-radius:6px;padding:4px;text-align:center;font-size:13px;font-family:var(--mono);font-weight:700;color:var(--sapphire)}
+.rd-right{width:250px;flex:none;display:flex;flex-direction:column;gap:12px}
+.rd-win{background:linear-gradient(135deg,var(--sapphire),var(--sapphire-4));border-radius:14px;padding:18px;color:#fff;text-align:center}
+.rd-win .rwl{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sky-2)}
+.rd-win .rwname{font-size:24px;font-weight:800;margin:6px 0}
+.rd-win .rwscore{font-family:var(--mono);font-size:14px;color:#cfeaf4}
+.rd-rank{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.rd-rank .rrl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:10px}
+.rd-rrow{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.rd-rrow .rrn{font-family:var(--mono);font-size:13px;font-weight:800;color:var(--slate);width:16px}
+.rd-rrow .rrbar{flex:1;height:12px;background:#e6eef2;border-radius:6px;overflow:hidden}
+.rd-rrow .rrbf{height:100%;background:var(--sapphire);border-radius:6px;transition:width .5s ease}
+.rd-rrow .rrname{font-size:13px;font-weight:600;color:#33525d;width:78px}
+
+/* ===== TOOL 8: Attribution Analyzer (at-) ===== */
+.at-body{display:flex;gap:24px;flex:1;min-height:0;align-items:stretch}
+.at-controls{flex:1;display:flex;flex-direction:column;gap:16px;justify-content:center}
+.at-cue{margin-bottom:2px}
+.at-cue .atq{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+.at-cue .atname{font-size:17px;font-weight:800;color:var(--ink)}
+.at-cue .atdesc{font-size:13px;color:var(--slate);max-width:340px;text-align:right;line-height:1.3}
+.at-toggle{display:flex;background:#e6eef2;border-radius:11px;padding:4px;position:relative}
+.at-toggle .atopt{flex:1;text-align:center;padding:11px 0;font-size:15px;font-weight:700;color:var(--slate);cursor:pointer;border-radius:8px;z-index:2;transition:color .2s}
+.at-toggle .atopt.on{color:#fff}
+.at-toggle .atslide{position:absolute;top:4px;bottom:4px;width:calc(50% - 4px);background:var(--sapphire);border-radius:8px;transition:left .28s cubic-bezier(.4,0,.2,1);z-index:1}
+.at-result{flex:1;border-radius:16px;padding:26px;display:flex;flex-direction:column;justify-content:center;text-align:center;transition:background .4s}
+.at-int{background:linear-gradient(160deg,#0d4f69,#1a7ea3)}
+.at-ext{background:linear-gradient(160deg,#b06f16,#e79a2b)}
+.at-result .arl{font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.75);margin-bottom:10px}
+.at-result .arname{font-size:34px;font-weight:800;color:#fff;line-height:1.05;margin-bottom:14px}
+.at-result .artxt{font-size:16px;line-height:1.5;color:rgba(255,255,255,.95);max-width:320px;margin:0 auto}
+.at-result .aricon{font-size:44px;margin-bottom:8px}
+.at-result .arex{background:rgba(255,255,255,.16);border-radius:12px;padding:12px 16px;font-size:14px;color:#fff;margin-top:16px;line-height:1.4}
+
+/* ===== TOOL 9: Bias Quiz (bz-) ===== */
+.bz-body{display:flex;gap:22px;flex:1;min-height:0}
+.bz-main{flex:1.4;display:flex;flex-direction:column}
+.bz-scenario{background:var(--pale);border:1px solid #c6ddE6;border-radius:14px;padding:22px;margin-bottom:14px}
+.bz-scenario .bzl{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--amber-2);margin-bottom:10px;display:flex;justify-content:space-between}
+.bz-scenario .bzt{font-size:19px;line-height:1.5;color:var(--ink);font-weight:500}
+.bz-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bz-opt{border:2px solid var(--line);background:#fff;border-radius:11px;padding:12px 15px;font-size:15px;font-weight:700;color:#33525d;cursor:pointer;text-align:left;transition:all .14s}
+.bz-opt:hover{border-color:var(--sapphire-4);background:var(--pale)}
+.bz-opt.right{background:var(--good-bg);border-color:var(--good);color:var(--good)}
+.bz-opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.bz-opt:disabled{cursor:default}
+.bz-fb{margin-top:12px;padding:14px 16px;border-radius:12px;font-size:15px;line-height:1.45;display:none;background:#fff;border:1px solid var(--line)}
+.bz-fb.show{display:block;animation:slk .3s}
+.bz-fb .bzfh{font-weight:800;color:var(--sapphire);margin-bottom:4px}
+.bz-side{flex:1;display:flex;flex-direction:column;gap:14px}
+.bz-progress{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+.bz-progress .bpl{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--slate)}
+.bz-progress .bpscore{font-size:46px;font-weight:800;color:var(--sapphire);font-family:var(--mono);line-height:1.1}
+.bz-progress .bptot{font-size:16px;color:var(--slate)}
+.bz-dots{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.bz-dot{width:12px;height:12px;border-radius:50%;background:#dde8ed}
+.bz-dot.done{background:var(--good)}
+.bz-dot.miss{background:var(--bad)}
+.bz-dot.cur{background:var(--amber);box-shadow:0 0 0 3px rgba(231,154,43,.3)}
+.bz-legend{background:var(--pale);border:1px solid #c6ddE6;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.5;color:#38555f}
+.bz-legend b{color:var(--sapphire)}
+
+/* small helpers */
+.mt-a{margin-top:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.icoline{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+.icoline .icn{width:42px;height:42px;border-radius:11px;background:var(--pale);color:var(--sapphire);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;flex:none}
+.icoline .ict{flex:1}
+.icoline .ict .ih{font-size:17px;font-weight:800;color:var(--ink);margin-bottom:2px}
+.icoline .ict .id{font-size:15px;color:#4a6675;line-height:1.4}
+.qnote{background:#fff8ec;border:1px solid #f2dcae;border-radius:12px;padding:14px 18px;font-size:16px;line-height:1.5;color:#7a5615}
+.qnote b{color:var(--amber-2)}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div id="stage">
+
+<!-- ============ SLIDE 1: TITLE ============ -->
+<section class="slide divider active" style="padding:64px 84px">
+  <div class="nodes lite" style="margin-bottom:26px">
+    <span class="dot"></span><span class="ln"></span><span class="dot"></span><span class="ln"></span><span class="dot"></span><span class="ln"></span><span class="dot"></span>
+  </div>
+  <div class="deye" style="margin:0 0 8px">IS 340 · Management Information Systems</div>
+  <div style="display:flex;align-items:flex-end;gap:26px">
+    <div style="font-size:130px;font-weight:800;line-height:.8;color:rgba(255,255,255,.9)">8</div>
+    <h2 style="margin-bottom:14px">Learning and<br>Decision Making</h2>
+  </div>
+  <div class="dsub" style="margin-top:26px">Organizational Behavior: Improving Performance and Commitment in the Workplace &nbsp;·&nbsp; Colquitt, LePine &amp; Wesson</div>
+  <div style="position:relative;margin-top:34px;display:flex;gap:14px;flex-wrap:wrap">
+    <span class="livetag"><span class="pulse"></span>Live-Demo Deck</span>
+    <span style="background:rgba(255,255,255,.14);color:#fff;border-radius:6px;padding:8px 15px;font-size:14px;font-weight:700;letter-spacing:.06em">9 Interactive Tools</span>
+    <span style="background:rgba(255,255,255,.14);color:#fff;border-radius:6px;padding:8px 15px;font-size:14px;font-weight:700;letter-spacing:.06em">No coding required</span>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Use ← → arrows or the buttons to navigate</span></div>
+</section>
+
+<!-- ============ SLIDE 2: LEARNING GOALS MAP ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Chapter Map</span> What you'll be able to answer</div>
+  <h2 class="head">Seven <span class="accent">learning goals</span></h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:grid;grid-template-columns:1fr 1fr;gap:12px 26px;align-content:start">
+    <div class="icoline"><div class="icn">8.1</div><div class="ict"><div class="ih">What is learning?</div><div class="id">How it works and how it drives decision making.</div></div></div>
+    <div class="icoline"><div class="icn">8.5</div><div class="ict"><div class="ih">Decision-making problems</div><div class="id">What stops learning from becoming good decisions.</div></div></div>
+    <div class="icoline"><div class="icn">8.2</div><div class="ict"><div class="ih">Types of knowledge</div><div class="id">Explicit vs. tacit — and how expertise is built.</div></div></div>
+    <div class="icoline"><div class="icn">8.6</div><div class="ict"><div class="ih">Why learning matters</div><div class="id">Its effect on performance and commitment.</div></div></div>
+    <div class="icoline"><div class="icn">8.3</div><div class="ict"><div class="ih">Methods of learning</div><div class="id">Reinforcement, observation, and goal orientation.</div></div></div>
+    <div class="icoline"><div class="icn">8.7</div><div class="ict"><div class="ih">Fostering learning</div><div class="id">Training, knowledge transfer, and communities.</div></div></div>
+    <div class="icoline"><div class="icn">8.4</div><div class="ict"><div class="ih">Methods of decision making</div><div class="id">Programmed vs. nonprogrammed choices.</div></div></div>
+    <div class="icoline" style="align-items:center"><div class="icn amber" style="background:var(--amber);color:#3a2705">★</div><div class="ict"><div class="ih" style="color:var(--amber-2)">9 live tools inside</div><div class="id">Watch for the amber "Live Tool" badge to try each idea.</div></div></div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Ch 8 · Learning &amp; Decision Making</span></div>
+</section>
+
+<!-- ============ SLIDE 3: OPENING CASE — SLACK ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Opening Case</span> Learning in the real world</div>
+  <h2 class="head">Slack: <span class="accent">"the new water cooler"</span></h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col" style="flex:1.3">
+      <p class="body" style="margin-bottom:16px">Founded in 2009, <strong>Slack</strong> is a messaging platform built to help employees communicate better and, in the long run, <strong>make better decisions</strong> through a collaborative work environment.</p>
+      <p class="body" style="margin-bottom:16px">Inside the company its name is a joke: <em>"Searchable Log of All Communications and Knowledge."</em> CEO Stewart Butterfield estimates that 70% of most office work is "wasted output" — people spending huge amounts of time just trying to <strong>find the right piece of information</strong>.</p>
+      <p class="body">Slack's next push is toward AI that tells employees what to pay attention to and <strong>where the expertise lives</strong> — helping them arrive at decisions more quickly.</p>
+    </div>
+    <div class="col" style="flex:1;display:flex;flex-direction:column;gap:14px;justify-content:center">
+      <div class="card pale" style="text-align:center"><div style="font-size:44px;font-weight:800;color:var(--sapphire);font-family:var(--mono)">8M+</div><div style="font-size:15px;color:var(--slate);font-weight:600">daily active users</div></div>
+      <div class="card pale" style="text-align:center"><div style="font-size:44px;font-weight:800;color:var(--sapphire);font-family:var(--mono)">70%</div><div style="font-size:15px;color:var(--slate);font-weight:600">of office work Butterfield calls "wasted"</div></div>
+      <div class="qnote"><b>The core question:</b> How do people learn what they need to know — and turn it into sound decisions?</div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Ch 8 · Learning &amp; Decision Making</span></div>
+</section>
+
+<!-- ============ SLIDE 4: DIVIDER 8.1 ============ -->
+<section class="slide divider">
+  <div class="dnum">8.1</div>
+  <div class="deye">Foundations</div>
+  <h2>Learning &amp; Decision Making</h2>
+  <div class="dsub">What learning is, why experience matters, and how knowledge becomes the raw material for every decision an employee makes.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.1</span></div>
+</section>
+
+<!-- ============ SLIDE 5: LEARNING DEFINED ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.1</span> The starting point</div>
+  <h2 class="head">Learning changes behavior — <span class="accent">permanently</span></h2>
+  <div class="h-rule"></div>
+  <div class="def" style="margin-bottom:22px">
+    <div class="lab">Definition</div>
+    <div class="word">Learning</div>
+    <div class="txt">Relatively <b>permanent</b> changes in an employee's knowledge or skill that result from <b>experience</b>.</div>
+  </div>
+  <div class="row">
+    <div class="col card">
+      <div class="icoline" style="margin-bottom:0"><div class="icn">✓</div><div class="ict"><div class="ih">We can't see learning directly</div><div class="id">We infer it from <b>changes in behavior</b> that are repeated over time — not from one lucky guess.</div></div></div>
+    </div>
+    <div class="col card">
+      <div class="icoline" style="margin-bottom:0"><div class="icn">⏱</div><div class="ict"><div class="ih">Expertise takes time</div><div class="id">Most employees need <b>3 months to a year</b> to perform a complex job well. High expertise takes far longer.</div></div></div>
+    </div>
+  </div>
+  <div class="qnote" style="margin-top:20px"><b>Why it matters:</b> The more employees learn, the more they bring to work — and the more accurate and sound their decisions become.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.1</span></div>
+</section>
+
+<!-- ============ SLIDE 6: DECISION MAKING DEFINED ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.1</span> The payoff of learning</div>
+  <h2 class="head">From knowledge to <span class="accent">decisions</span></h2>
+  <div class="h-rule"></div>
+  <div class="def" style="margin-bottom:24px">
+    <div class="lab">Definition</div>
+    <div class="word">Decision Making</div>
+    <div class="txt">The process of <b>generating and choosing</b> from a set of alternatives to solve a problem.</div>
+  </div>
+  <div class="flow" style="margin:6px 0 18px">
+    <div class="fbox"><div class="ft">Experience</div><div class="fd">Reinforcement,<br>observation, practice</div></div>
+    <span class="farrow">→</span>
+    <div class="fbox"><div class="ft">Learning</div><div class="fd">Knowledge<br>&amp; skill</div></div>
+    <span class="farrow">→</span>
+    <div class="fbox"><div class="ft">Expertise</div><div class="fd">Explicit +<br>tacit knowledge</div></div>
+    <span class="farrow">→</span>
+    <div class="fbox" style="border-color:var(--amber)"><div class="ft" style="color:var(--amber-2)">Better Decisions</div><div class="fd">Faster &amp; a wider set<br>of alternatives</div></div>
+  </div>
+  <p class="lead" style="text-align:center;color:var(--slate)">More knowledge and skill → more likely to make <strong>accurate, sound</strong> decisions.</p>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.1</span></div>
+</section>
+
+<!-- ============ SLIDE 7: EXPERTISE / BUFORD ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.1</span> Why some learn better than others</div>
+  <h2 class="head">Expertise is <span class="accent">learned</span>, not innate</h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col" style="flex:1.1">
+      <div class="def" style="margin-bottom:18px">
+        <div class="lab">Definition</div>
+        <div class="word">Expertise</div>
+        <div class="txt">The accumulation of superior <b>knowledge and skills</b> in a field that separates experts from everyone else.</div>
+      </div>
+      <p class="body">Research shows the gap between experts and novices is <strong>almost always a function of learning</strong> — not intelligence or innate talent. That's good news: expertise can be built.</p>
+    </div>
+    <div class="col card pale" style="flex:1;justify-content:center">
+      <div style="font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--amber-2);margin-bottom:12px">Bill Buford at Babbo</div>
+      <p style="font-size:18px;line-height:1.6;color:#254651;font-style:italic">"These people were at a higher level of labor. They didn't think. Their skills were so deeply inculcated they were available to them <b style='color:var(--sapphire)'>as instincts</b>. I didn't have skills of that kind and couldn't imagine how you'd learn them."</p>
+      <div style="font-size:14px;color:var(--slate);margin-top:12px;font-weight:600">— A journalist's first day in a world-class kitchen</div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.1</span></div>
+</section>
+
+<!-- ============ SLIDE 8: DIVIDER 8.2 ============ -->
+<section class="slide divider">
+  <div class="dnum">8.2</div>
+  <div class="deye">Building blocks</div>
+  <h2>Types of Knowledge</h2>
+  <div class="dsub">Employees gain two kinds of knowledge as they build expertise. One lives in manuals. The other lives only in experience — and it's the kind that separates experts from everyone else.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.2</span></div>
+</section>
+
+<!-- ============ SLIDE 9: EXPLICIT KNOWLEDGE ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.2</span> Knowledge you can write down</div>
+  <h2 class="head"><span class="accent">Explicit</span> knowledge</h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col" style="flex:1.1">
+      <div class="def" style="margin-bottom:18px">
+        <div class="lab">Definition</div>
+        <div class="word">Explicit Knowledge</div>
+        <div class="txt">Information that is relatively <b>easily communicated</b> — the kind you picture when someone sits at a desk to learn.</div>
+      </div>
+      <p class="body">If you can put it in a <strong>manual</strong> or write it down for someone else, it's explicit. It's most of what companies teach in training — and most of this textbook.</p>
+      <p class="body" style="margin-top:14px">Necessary to perform well… yet it's a <strong>relatively minor</strong> portion of all you need to know.</p>
+    </div>
+    <div class="col" style="flex:1;display:flex;flex-direction:column;gap:11px;justify-content:center">
+      <span class="chip">📄 Written &amp; verbal</span>
+      <span class="chip">📚 Learned from books</span>
+      <span class="chip">🌐 Available to most</span>
+      <span class="chip">💡 Always conscious &amp; accessible</span>
+      <span class="chip">🗂 General information</span>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.2</span></div>
+</section>
+
+<!-- ============ SLIDE 10: TACIT KNOWLEDGE ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.2</span> Knowledge you can only live</div>
+  <h2 class="head"><span class="accent">Tacit</span> knowledge</h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col" style="flex:1.1">
+      <div class="def" style="margin-bottom:16px;border-left-color:var(--amber)">
+        <div class="lab">Definition</div>
+        <div class="word">Tacit Knowledge</div>
+        <div class="txt">What employees can typically learn <b>only through experience</b> — hard to communicate, but possibly the most important thing we learn at work.</div>
+      </div>
+      <p class="body">"Know-how," intuition, skill, insight, mental models. Ever been so good at something you <strong>couldn't explain how you did it?</strong> That's tacit knowledge.</p>
+    </div>
+    <div class="col" style="flex:1;display:flex;flex-direction:column;justify-content:center">
+      <div class="card" style="background:linear-gradient(135deg,var(--sapphire-3),var(--sapphire));color:#fff;text-align:center;padding:30px">
+        <div style="font-size:64px;font-weight:800;font-family:var(--mono);line-height:1">90%</div>
+        <div style="font-size:17px;color:#cfeaf4;margin-top:8px;line-height:1.4">of the knowledge in organizations has been argued to exist in <b style="color:#fff">tacit form</b></div>
+      </div>
+      <div class="qnote" style="margin-top:14px"><b>Strategic edge:</b> tacit knowledge may be the single most important asset a company possesses.</div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.2</span></div>
+</section>
+
+<!-- ============ SLIDE 11: TABLE 8-1 ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Table 8-1</span> Side by side</div>
+  <h2 class="head">Explicit <span class="accent">vs.</span> Tacit</h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:flex;align-items:center">
+    <table class="tbl">
+      <tr><th style="width:50%">Explicit Knowledge</th><th>Tacit Knowledge</th></tr>
+      <tr><td class="k">Easily transferred in writing or speech</td><td>Very difficult — often impossible — to put into words</td></tr>
+      <tr><td class="k">Readily available to most</td><td>Highly personal in nature</td></tr>
+      <tr><td class="k">Can be learned through books</td><td>Based on experience</td></tr>
+      <tr><td class="k">Always conscious &amp; accessible</td><td>Holders may not even realize they possess it</td></tr>
+      <tr><td class="k">General information</td><td>Typically job- or situation-specific</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.2</span></div>
+</section>
+
+<!-- ============ SLIDE 12: TOOL 3 — KNOWLEDGE SORTER ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="livetag"><span class="pulse"></span>Live Tool 1</span> &nbsp;Try it yourself</div>
+  <div class="lab grow">
+    <div class="lab-top">
+      <div class="lt-name"><span class="ic">🗂</span> Knowledge Sorter</div>
+      <div class="lt-sub" id="kt-sub">Tap Explicit or Tacit for each example</div>
+    </div>
+    <div class="lab-body">
+      <div class="kt-top">
+        <div class="kt-bucket kt-exp"><div class="ktb-h">Explicit</div><div class="ktb-d">Written down · from books · available to most</div></div>
+        <div class="kt-bucket kt-tac"><div class="ktb-h">Tacit</div><div class="ktb-d">From experience · personal · hard to explain</div></div>
+      </div>
+      <div id="kt-cards" style="overflow-y:auto;flex:1;padding-right:4px"></div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.2 · Interactive</span></div>
+</section>
+
+<!-- ============ SLIDE 13: DIVIDER 8.3 ============ -->
+<section class="slide divider">
+  <div class="dnum">8.3</div>
+  <div class="deye">How people learn</div>
+  <h2>Methods of Learning</h2>
+  <div class="dsub">We learn through three routes: reinforcement (rewards &amp; punishment), observation (watching others), and our own goal orientation toward learning.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3</span></div>
+</section>
+
+<!-- ============ SLIDE 14: REINFORCEMENT ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.3</span> Route 1 · Reinforcement</div>
+  <h2 class="head">Behavior follows <span class="accent">consequences</span></h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col" style="flex:1.1">
+      <p class="body" style="margin-bottom:16px">Originally called <strong>operant conditioning</strong>, B.F. Skinner pioneered the idea that we learn from the link between our voluntary behavior and the consequences that follow it.</p>
+      <p class="body">We <strong>repeat</strong> behaviors that bring consequences we like, and <strong>reduce</strong> behaviors that bring consequences we don't. It's a continuous cycle.</p>
+    </div>
+    <div class="col card pale" style="flex:1;justify-content:center">
+      <div style="font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--amber-2);margin-bottom:10px">B.F. Skinner</div>
+      <p style="font-size:18px;line-height:1.55;color:#254651">People will exhibit specific behaviors <b style="color:var(--sapphire)">if they're rewarded for doing so</b>. The repetition of a behavior is strengthened to the degree that reinforcement keeps occurring.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3</span></div>
+</section>
+
+<!-- ============ SLIDE 15: FIGURE 8-1 A-B-C ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Figure 8-1</span> Operant conditioning</div>
+  <h2 class="head">The A → B → C chain</h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:30px">
+    <div class="flow">
+      <div class="fbox" style="min-width:220px"><div class="ft">Antecedent</div><div class="fd" style="font-size:16px;margin-top:4px"><b style="color:var(--ink)">Condition before behavior</b><br>Manager sets a specific,<br>difficult goal</div></div>
+      <span class="farrow">→</span>
+      <div class="fbox" style="min-width:220px"><div class="ft">Behavior</div><div class="fd" style="font-size:16px;margin-top:4px"><b style="color:var(--ink)">Action by employee</b><br>Employee meets<br>the assigned goal</div></div>
+      <span class="farrow">→</span>
+      <div class="fbox" style="min-width:220px;border-color:var(--amber)"><div class="ft" style="color:var(--amber-2)">Consequence</div><div class="fd" style="font-size:16px;margin-top:4px"><b style="color:var(--ink)">Result after behavior</b><br>Employee receives<br>a bonus</div></div>
+    </div>
+    <p class="lead" style="text-align:center;color:var(--slate);max-width:900px;margin:0 auto">Antecedents (goals, rules, instructions) set the stage — but it's the <strong>consequences</strong> that actually drive behavior.</p>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3</span></div>
+</section>
+
+<!-- ============ SLIDE 16: FIGURE 8-2 CONTINGENCIES ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Figure 8-2</span> Four contingencies</div>
+  <h2 class="head">Add or remove · wanted or unwanted</h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:grid;grid-template-columns:150px 1fr 1fr;grid-template-rows:40px 1fr 1fr;gap:12px">
+    <div></div>
+    <div class="rc-lblh" style="color:var(--sapphire)">Consequence is ADDED</div>
+    <div class="rc-lblh" style="color:var(--sapphire)">Consequence is REMOVED</div>
+    <div class="rc-lblv" style="color:var(--good)">Wanted outcome</div>
+    <div class="rc-cell rc-pos" style="cursor:default"><div class="rcn">Positive Reinforcement</div><div class="rcd">Add a reward → <b>increases</b> desired behavior. <i>e.g., praise, a bonus, recognition.</i></div></div>
+    <div class="rc-cell rc-ext" style="cursor:default"><div class="rcn">Extinction</div><div class="rcd">Remove the reward → <b>decreases</b> behavior. <i>e.g., a manager stops acknowledging hard work.</i></div></div>
+    <div class="rc-lblv" style="color:var(--bad)">Unwanted outcome</div>
+    <div class="rc-cell rc-pun" style="cursor:default"><div class="rcn">Punishment</div><div class="rcd">Add something disliked → <b>decreases</b> behavior. <i>e.g., suspension for lateness.</i></div></div>
+    <div class="rc-cell rc-neg" style="cursor:default"><div class="rcn">Negative Reinforcement</div><div class="rcd">Remove something disliked → <b>increases</b> behavior. <i>e.g., no more nagging once you comply.</i></div></div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3 · "Negative" still increases behavior!</span></div>
+</section>
+
+<!-- ============ SLIDE 17: TOOL 1 — CONTINGENCIES EXPLORER ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="livetag"><span class="pulse"></span>Live Tool 2</span> &nbsp;Read the scenario, pick the quadrant</div>
+  <div class="lab grow">
+    <div class="lab-top">
+      <div class="lt-name"><span class="ic">🎯</span> Reinforcement Detective</div>
+      <div class="scorepill" id="rc-score">0 / 0</div>
+    </div>
+    <div class="lab-body">
+      <div class="rc-wrap">
+        <div class="rc-matrix">
+          <div></div>
+          <div class="rc-lblh">Added</div><div class="rc-lblh">Removed</div>
+          <div class="rc-lblv">Wanted</div>
+          <div class="rc-cell rc-pos" data-k="pos"><div class="rcn">Positive Reinf.</div><div class="rcd">Add a reward</div></div>
+          <div class="rc-cell rc-ext" data-k="ext"><div class="rcn">Extinction</div><div class="rcd">Remove a reward</div></div>
+          <div class="rc-lblv">Unwanted</div>
+          <div class="rc-cell rc-pun" data-k="pun"><div class="rcn">Punishment</div><div class="rcd">Add a dislike</div></div>
+          <div class="rc-cell rc-neg" data-k="neg"><div class="rcn">Negative Reinf.</div><div class="rcd">Remove a dislike</div></div>
+        </div>
+        <div class="rc-side">
+          <div class="rc-scenario">
+            <div class="rq" id="rc-count">Scenario 1</div>
+            <div class="rtext" id="rc-text">—</div>
+          </div>
+          <div class="rc-fb" id="rc-fb"></div>
+          <button class="btn amber" id="rc-next" style="margin-top:12px;align-self:flex-start;display:none">Next scenario →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3 · Interactive</span></div>
+</section>
+
+<!-- ============ SLIDE 18: TABLE 8-2 SCHEDULES ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Table 8-2</span> Timing matters too</div>
+  <h2 class="head">Five <span class="accent">schedules</span> of reinforcement</h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:flex;align-items:center">
+    <table class="tbl">
+      <tr><th>Schedule</th><th>Reward given following…</th><th>Performance level</th><th>Example</th></tr>
+      <tr><td class="k">Continuous</td><td>Every desired behavior</td><td>High, but hard to maintain</td><td>Praise</td></tr>
+      <tr><td class="k">Fixed interval</td><td>Fixed time periods</td><td>Average</td><td>Paycheck</td></tr>
+      <tr><td class="k">Variable interval</td><td>Variable time periods</td><td>Moderately high</td><td>Supervisor walk-by</td></tr>
+      <tr><td class="k">Fixed ratio</td><td>Fixed number of behaviors</td><td>High</td><td>Piece-rate pay</td></tr>
+      <tr><td class="k">Variable ratio</td><td>Variable number of behaviors</td><td><b style="color:var(--amber-2)">Very high</b></td><td>Commission · slot machine</td></tr>
+    </table>
+  </div>
+  <div class="qnote" style="margin-top:16px"><b>Variable ratio</b> is why the "like" button — and slot machines — are so addictive: you never know when the next reward is coming.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3</span></div>
+</section>
+
+<!-- ============ SLIDE 19: TOOL 2 — SCHEDULES SIMULATOR ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="livetag"><span class="pulse"></span>Live Tool 3</span> &nbsp;Pick a schedule, then keep "working"</div>
+  <div class="lab grow">
+    <div class="lab-top">
+      <div class="lt-name"><span class="ic">🎰</span> Reinforcement Schedule Simulator</div>
+      <div class="lt-sub">Watch when the rewards arrive</div>
+    </div>
+    <div class="lab-body">
+      <div class="sr-picker" id="sr-picker"></div>
+      <div class="sr-main">
+        <div class="sr-stage">
+          <div class="srtitle" id="sr-title">Variable Ratio</div>
+          <div class="srex" id="sr-ex">Like commission or a slot machine — reward after a random number of actions.</div>
+          <div class="sr-track" id="sr-track"></div>
+          <div class="sr-axis"><span>← time / actions →</span><span id="sr-legend">🟦 action &nbsp; 🟧 reward</span></div>
+        </div>
+        <div class="sr-ctrl">
+          <button class="sr-work" id="sr-work">▶ Do work</button>
+          <div class="sr-stat"><div class="srl">Actions</div><div class="srv" id="sr-acts">0</div></div>
+          <div class="sr-stat" style="background:#fdf2e3;border-color:#f2dcae"><div class="srl" style="color:var(--amber-2)">Rewards</div><div class="srv" id="sr-rews" style="color:var(--amber-2)">0</div></div>
+          <div class="sr-perf"><div class="srl">Typical performance</div><div class="sr-bar"><div class="srfill" id="sr-fill"></div></div><div class="srnote" id="sr-note">—</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3 · Interactive</span></div>
+</section>
+
+<!-- ============ SLIDE 20: OBSERVATION ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.3</span> Route 2 · Observation</div>
+  <h2 class="head">We learn by <span class="accent">watching others</span></h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col" style="flex:1.1">
+      <div class="def" style="margin-bottom:16px">
+        <div class="lab">Definition</div>
+        <div class="word">Social Learning Theory</div>
+        <div class="txt">People can learn by <b>observing the actions and consequences of others</b> — many argue this is the primary way employees gain knowledge at work.</div>
+      </div>
+      <p class="body">When you observe others, learn from what you see, and repeat the behavior, you're engaging in <strong>behavioral modeling</strong>.</p>
+    </div>
+    <div class="col card pale" style="flex:1;justify-content:center">
+      <div style="font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--amber-2);margin-bottom:10px">Modeling in practice</div>
+      <p style="font-size:17px;line-height:1.55;color:#254651"><b style="color:var(--sapphire)">Ursula Burns</b> co-led Xerox with predecessor Anne Mulcahy for years before becoming CEO. <b style="color:var(--sapphire)">Lowell McAdam</b> shadowed the prior CEO for a year: <i>"I need to learn to be CEO."</i></p>
+      <div class="qnote" style="margin-top:12px"><b>Warning:</b> employees also model <b>bad</b> behavior — Wells Fargo learned this the hard way.</div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3</span></div>
+</section>
+
+<!-- ============ SLIDE 21: FIGURE 8-3 MODELING PROCESS ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Figure 8-3</span> The modeling process</div>
+  <h2 class="head">Four steps to copy a model</h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center">
+    <div class="flow">
+      <div class="fbox"><div class="ft" style="font-size:12px">1 · Attention</div><div class="fd">Focus on the model's<br>critical behaviors</div></div>
+      <span class="farrow">→</span>
+      <div class="fbox"><div class="ft" style="font-size:12px">2 · Retention</div><div class="fd">Remember what they did<br>after they're gone</div></div>
+      <span class="farrow">→</span>
+      <div class="fbox"><div class="ft" style="font-size:12px">3 · Production</div><div class="fd">Have the skill to<br>reproduce the behavior</div></div>
+      <span class="farrow">→</span>
+      <div class="fbox" style="border-color:var(--amber)"><div class="ft" style="color:var(--amber-2);font-size:12px">4 · Reinforcement</div><div class="fd">See it rewarded —<br>then get rewarded too</div></div>
+    </div>
+    <p class="lead" style="text-align:center;color:var(--slate);margin-top:28px;max-width:880px;margin-left:auto;margin-right:auto">Because tacit knowledge is so hard to communicate, modeling may be the single <strong>best way to acquire it</strong>.</p>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3</span></div>
+</section>
+
+<!-- ============ SLIDE 22: TOOL 4 — MODELING WALKTHROUGH ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="livetag"><span class="pulse"></span>Live Tool 4</span> &nbsp;Walk through a real example</div>
+  <div class="lab grow">
+    <div class="lab-top">
+      <div class="lt-name"><span class="ic">👣</span> Behavioral Modeling Walkthrough</div>
+      <div class="lt-sub" id="bm-sub">Learning to drive a car</div>
+    </div>
+    <div class="lab-body">
+      <div class="bm-steps" id="bm-steps">
+        <div class="bm-step" data-i="0"><div class="bmn">1</div><div class="bmt">Attention</div></div>
+        <div class="bm-step" data-i="1"><div class="bmn">2</div><div class="bmt">Retention</div></div>
+        <div class="bm-step" data-i="2"><div class="bmn">3</div><div class="bmt">Production</div></div>
+        <div class="bm-step" data-i="3"><div class="bmn">4</div><div class="bmt">Reinforcement</div></div>
+      </div>
+      <div class="bm-detail" id="bm-detail"></div>
+      <div class="bm-nav">
+        <button class="btn ghost sm" id="bm-prev">← Back</button>
+        <button class="btn amber" id="bm-next">Next step →</button>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3 · Interactive</span></div>
+</section>
+
+<!-- ============ SLIDE 23: GOAL ORIENTATION ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.3</span> Route 3 · Goal orientation</div>
+  <h2 class="head">How you approach <span class="accent">learning</span></h2>
+  <div class="h-rule"></div>
+  <div class="three grow" style="align-content:center">
+    <div class="card" style="border-top:6px solid var(--good)">
+      <div class="badge" style="background:var(--good);margin-bottom:12px">📈</div>
+      <div style="font-size:19px;font-weight:800;color:var(--ink);margin-bottom:8px">Learning orientation</div>
+      <p style="font-size:15px;line-height:1.5;color:#4a6675"><b style="color:var(--good)">Building</b> competence beats showing it. Enjoys new tasks, sees failure as growth.</p>
+    </div>
+    <div class="card" style="border-top:6px solid var(--sapphire)">
+      <div class="badge" style="margin-bottom:12px">👍</div>
+      <div style="font-size:19px;font-weight:800;color:var(--ink);margin-bottom:8px">Performance-prove</div>
+      <p style="font-size:15px;line-height:1.5;color:#4a6675">Wants others to <b style="color:var(--sapphire)">think favorably</b>. Demonstrates competence — a mixed bag for results.</p>
+    </div>
+    <div class="card" style="border-top:6px solid var(--bad)">
+      <div class="badge" style="background:var(--bad);margin-bottom:12px">🙈</div>
+      <div style="font-size:19px;font-weight:800;color:var(--ink);margin-bottom:8px">Performance-avoid</div>
+      <p style="font-size:15px;line-height:1.5;color:#4a6675">Fears <b style="color:var(--bad)">looking bad</b>. Learns less, feels more anxiety — the clearest downside.</p>
+    </div>
+  </div>
+  <div class="qnote" style="margin-top:16px"><b>Good news:</b> trainers can set a learning-oriented goal before a session — and that fosters more skill development.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3</span></div>
+</section>
+
+<!-- ============ SLIDE 24: TOOL 5 — GOAL ORIENTATION ASSESSMENT ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="livetag"><span class="pulse"></span>Live Tool 5</span> &nbsp;The real OB Assessment</div>
+  <div class="lab grow">
+    <div class="lab-top">
+      <div class="lt-name"><span class="ic">🧭</span> Goal Orientation Assessment</div>
+      <div class="scorepill" id="go-prog">0 / 10 answered</div>
+    </div>
+    <div class="lab-body">
+      <div class="go-body">
+        <div class="go-items">
+          <div class="go-scaleleg"><span>1 = Strongly disagree</span><span>3 = Neutral</span><span>5 = Strongly agree</span></div>
+          <div class="go-scroll" id="go-scroll"></div>
+        </div>
+        <div class="go-side">
+          <div class="go-result">
+            <div class="gorh">Your profile</div>
+            <div id="go-out"><div class="go-empty">Answer all 10 statements to reveal your scores across the three dimensions.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.3 · Interactive</span></div>
+</section>
+
+<!-- ============ SLIDE 25: DIVIDER 8.4 ============ -->
+<section class="slide divider">
+  <div class="dnum">8.4</div>
+  <div class="deye">Turning knowledge into action</div>
+  <h2>Methods of Decision Making</h2>
+  <div class="dsub">Once you have knowledge, how do you use it to decide? Experts often decide automatically. New, complex problems demand a slower, step-by-step approach.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.4</span></div>
+</section>
+
+<!-- ============ SLIDE 26: PROGRAMMED DECISIONS ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.4</span> Method 1 · Automatic</div>
+  <h2 class="head"><span class="accent">Programmed</span> decisions</h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col" style="flex:1.1">
+      <div class="def" style="margin-bottom:18px">
+        <div class="lab">Definition</div>
+        <div class="word">Programmed Decision</div>
+        <div class="txt">A decision that becomes <b>somewhat automatic</b> because your knowledge lets you recognize the situation and the action to take.</div>
+      </div>
+      <p class="body">Experts see a problem, realize <strong>they've dealt with it before</strong>, and implement a known solution. Not necessarily <em>easy</em> — but their experience lets them see problems and solutions more quickly.</p>
+    </div>
+    <div class="col card pale" style="flex:1;justify-content:center;text-align:center">
+      <div style="font-size:52px;margin-bottom:10px">⚡</div>
+      <p style="font-size:18px;line-height:1.5;color:#254651">For experts with deep explicit <b style="color:var(--sapphire)">and</b> tacit knowledge, <b style="color:var(--sapphire)">many</b> daily decisions are of this programmed variety.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.4</span></div>
+</section>
+
+<!-- ============ SLIDE 27: INTUITION ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.4</span> The "gut feeling"</div>
+  <h2 class="head">Intuition is <span class="accent">learned</span> too</h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col" style="flex:1.1">
+      <div class="def" style="margin-bottom:16px">
+        <div class="lab">Definition</div>
+        <div class="word">Intuition</div>
+        <div class="txt">Emotionally charged judgments that arise through <b>quick, nonconscious, holistic</b> associations.</div>
+      </div>
+      <p class="body">Researchers almost unanimously agree intuition is largely a <strong>function of learning</strong> — tacit knowledge from experience. Experts "just know" but often can't explain why.</p>
+    </div>
+    <div class="col" style="flex:1;display:flex;flex-direction:column;justify-content:center">
+      <div class="qnote" style="font-size:18px"><b>The catch:</b> intuition only works well when the decision-maker has a <b style="color:var(--amber-2)">high level of domain expertise</b>.</div>
+      <p class="body" style="margin-top:16px;text-align:center;font-style:italic;color:var(--slate)">Don't bet your life savings on a roulette spin because your gut says "red"!</p>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.4</span></div>
+</section>
+
+<!-- ============ SLIDE 28: CRISIS / WEICK ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.4</span> Deciding under pressure</div>
+  <h2 class="head">Crisis: Weick's <span class="accent">5 steps</span> for communicating intent</h2>
+  <div class="h-rule"></div>
+  <p class="body" style="margin-bottom:16px">A <strong>crisis situation</strong> is a sudden or evolving change creating an urgent problem. Decisions must be made <strong>fast</strong>, so managers lean on intuition — but followers can misread their intent. Karl Weick's steps keep everyone aligned:</p>
+  <div class="grow" style="display:grid;grid-template-columns:1fr 1fr;gap:11px;align-content:center">
+    <div class="icoline" style="margin:0"><div class="icn">1</div><div class="ict"><div class="ih">"Here's what I think we face."</div><div class="id">How the manager perceives the situation.</div></div></div>
+    <div class="icoline" style="margin:0"><div class="icn">4</div><div class="ict"><div class="ih">"Here's what to keep our eye on."</div><div class="id">Signals that confirm — or challenge — the read.</div></div></div>
+    <div class="icoline" style="margin:0"><div class="icn">2</div><div class="ict"><div class="ih">"Here's what I think we should do."</div><div class="id">A task-focused statement of the plan.</div></div></div>
+    <div class="icoline" style="margin:0"><div class="icn amber" style="background:var(--amber);color:#3a2705">5</div><div class="ict"><div class="ih">"Now, talk to me."</div><div class="id">Confirm roles and surface any missing information.</div></div></div>
+    <div class="icoline" style="margin:0"><div class="icn">3</div><div class="ict"><div class="ih">"Here's why."</div><div class="id">The reasoning behind the decision.</div></div></div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.4</span></div>
+</section>
+
+<!-- ============ SLIDE 29: RATIONAL MODEL ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Figure 8-4</span> Method 2 · Nonprogrammed</div>
+  <h2 class="head">The <span class="accent">rational</span> decision-making model</h2>
+  <div class="h-rule"></div>
+  <p class="body" style="margin-bottom:14px">When a problem is <strong>new, complex, and unrecognized</strong>, it calls for a nonprogrammed decision. The rational model gives a step-by-step path to maximize outcomes by examining all alternatives:</p>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center">
+    <div class="flow">
+      <div class="fbox" style="min-width:120px"><div class="ft" style="font-size:11px">Step 1</div><div class="fd" style="font-size:14px">Identify the<br>criteria</div></div>
+      <span class="farrow">→</span>
+      <div class="fbox" style="min-width:120px"><div class="ft" style="font-size:11px">Step 2</div><div class="fd" style="font-size:14px">Generate all<br>alternatives</div></div>
+      <span class="farrow">→</span>
+      <div class="fbox" style="min-width:120px"><div class="ft" style="font-size:11px">Step 3</div><div class="fd" style="font-size:14px">Evaluate vs.<br>criteria</div></div>
+      <span class="farrow">→</span>
+      <div class="fbox" style="min-width:120px"><div class="ft" style="font-size:11px">Step 4</div><div class="fd" style="font-size:14px">Choose the best<br>value</div></div>
+      <span class="farrow">→</span>
+      <div class="fbox" style="min-width:120px;border-color:var(--amber)"><div class="ft" style="color:var(--amber-2);font-size:11px">Step 5</div><div class="fd" style="font-size:14px">Implement the<br>choice</div></div>
+    </div>
+    <div class="qnote" style="margin-top:26px;max-width:900px;margin-left:auto;margin-right:auto"><b>But is it really "rational"?</b> The model assumes perfect information, unlimited time, and perfectly rational people. As we'll see next, humans fall short.</div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.4</span></div>
+</section>
+
+<!-- ============ SLIDE 30: TOOL 6 — PROG/NONPROG FLOWCHART ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="livetag"><span class="pulse"></span>Live Tool 6</span> &nbsp;Walk a decision down the right path</div>
+  <div class="lab grow">
+    <div class="lab-top">
+      <div class="lt-name"><span class="ic">🔀</span> Programmed or Nonprogrammed?</div>
+      <button class="btn ghost sm" id="pf-reset" style="padding:6px 12px">↺ New scenario</button>
+    </div>
+    <div class="lab-body">
+      <div class="pf-top">
+        <div class="pf-scenario">
+          <div class="pfl">The problem</div>
+          <div class="pft" id="pf-text">—</div>
+        </div>
+      </div>
+      <div class="pf-q" id="pf-q">
+        <div class="pfqt">Have you recognized this problem — dealt with it before?</div>
+        <div class="pfbtns">
+          <button class="btn" id="pf-yes">Yes, I've seen this</button>
+          <button class="btn ghost" id="pf-no">No, it's brand new</button>
+        </div>
+      </div>
+      <div class="pf-paths">
+        <div class="pf-path pf-prog" id="pf-prog">
+          <div class="pfph">⚡ Programmed decision</div>
+          <div class="pfpd">Experts recognize the pattern and act fast.</div>
+          <div class="pf-node" data-p="prog"><span class="pfstep">1</span>Recognize the situation instantly</div>
+          <div class="pf-node" data-p="prog"><span class="pfstep">2</span>Implement the known solution</div>
+          <div class="pf-node" data-p="prog"><span class="pfstep">3</span>Did it deliver the expected outcome?</div>
+        </div>
+        <div class="pf-path pf-nonprog" id="pf-nonprog">
+          <div class="pfph">🧩 Nonprogrammed decision</div>
+          <div class="pfpd">New &amp; complex → use the rational model.</div>
+          <div class="pf-node" data-p="nonprog"><span class="pfstep">1</span>Determine the decision criteria</div>
+          <div class="pf-node" data-p="nonprog"><span class="pfstep">2</span>Generate a list of alternatives</div>
+          <div class="pf-node" data-p="nonprog"><span class="pfstep">3</span>Evaluate them against the criteria</div>
+          <div class="pf-node" data-p="nonprog"><span class="pfstep">4</span>Choose the highest-value option</div>
+          <div class="pf-node" data-p="nonprog"><span class="pfstep">5</span>Implement &amp; check the outcome</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.4 · Interactive</span></div>
+</section>
+
+<!-- ============ SLIDE 31: TOOL 7 — RATIONAL BUILDER ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="livetag"><span class="pulse"></span>Live Tool 7</span> &nbsp;Build a real decision matrix</div>
+  <div class="lab grow">
+    <div class="lab-top">
+      <div class="lt-name"><span class="ic">⚖️</span> Rational Decision Builder</div>
+      <div class="lt-sub">Rate the options — the tool finds the winner</div>
+    </div>
+    <div class="lab-body">
+      <div class="rd-body">
+        <div class="rd-left">
+          <div class="rd-scenario" id="rd-scenario"></div>
+          <div class="rd-matrix">
+            <table class="rd-tbl" id="rd-tbl"></table>
+          </div>
+          <div style="font-size:12.5px;color:var(--slate);margin-top:8px">Set each <b>criterion weight</b> (how much it matters, 1–5) and give each option ★ ratings. Scores update live.</div>
+        </div>
+        <div class="rd-right">
+          <div class="rd-win"><div class="rwl">Best choice</div><div class="rwname" id="rd-winname">—</div><div class="rwscore" id="rd-winscore">weighted score</div></div>
+          <div class="rd-rank"><div class="rrl">Ranking</div><div id="rd-rankrows"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.4 · Interactive</span></div>
+</section>
+
+<!-- ============ SLIDE 32: DIVIDER 8.5 ============ -->
+<section class="slide divider">
+  <div class="dnum">8.5</div>
+  <div class="deye">Where decisions go wrong</div>
+  <h2>Decision-Making Problems</h2>
+  <div class="dsub">Four reasons employees fail to turn learning into accurate decisions: limited information, faulty perceptions, faulty attributions, and escalation of commitment.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.5</span></div>
+</section>
+
+<!-- ============ SLIDE 33: LIMITED INFORMATION ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.5</span> Problem 1 · Limited information</div>
+  <h2 class="head">We're only <span class="accent">boundedly</span> rational</h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col">
+      <div class="def" style="margin-bottom:16px">
+        <div class="lab">Definition</div>
+        <div class="word">Bounded Rationality</div>
+        <div class="txt">Decision makers simply don't have the ability or resources to process <b>all</b> information and alternatives to make an optimal choice.</div>
+      </div>
+      <p class="body">We <strong>filter and simplify</strong> — which means we miss information when spotting problems and weighing options.</p>
+    </div>
+    <div class="col">
+      <div class="def" style="border-left-color:var(--amber);margin-bottom:16px">
+        <div class="lab">Definition</div>
+        <div class="word">Satisficing</div>
+        <div class="txt">Choosing the <b>first acceptable</b> alternative considered — rather than the best possible one.</div>
+      </div>
+      <p class="body">Fine for picking dinner. A real problem when a manager's choice has <strong>critical consequences</strong> for employees and customers.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.5</span></div>
+</section>
+
+<!-- ============ SLIDE 34: TABLE 8-3 ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Table 8-3</span> Ideal vs. reality</div>
+  <h2 class="head">Rational model <span class="accent">vs.</span> what we actually do</h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:flex;align-items:center">
+    <table class="tbl">
+      <tr><th style="width:50%">To be rational, we <em>should</em>…</th><th>Bounded rationality says we're <em>likely to</em>…</th></tr>
+      <tr><td class="k">Thoroughly examine the problem &amp; all parties</td><td>Boil it down to something easily understood</td></tr>
+      <tr><td class="k">Develop an exhaustive list of alternatives</td><td>Come up with a few familiar, close-to-current options</td></tr>
+      <tr><td class="k">Evaluate all alternatives simultaneously</td><td>Evaluate each one the moment we think of it</td></tr>
+      <tr><td class="k">Use accurate information</td><td>Use distorted, inaccurate information</td></tr>
+      <tr><td class="k">Pick the alternative that maximizes value</td><td>Pick the first acceptable option (satisfice)</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.5</span></div>
+</section>
+
+<!-- ============ SLIDE 35: FAULTY PERCEPTIONS ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.5</span> Problem 2 · Faulty perceptions</div>
+  <h2 class="head">Shortcuts that <span class="accent">distort reality</span></h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center">
+    <div class="icoline" style="margin:0"><div class="icn">👁</div><div class="ict"><div class="ih">Selective perception</div><div class="id">Seeing the environment only as it affects <b>you</b> and fits your expectations.</div></div></div>
+    <div class="icoline" style="margin:0"><div class="icn">🪞</div><div class="ict"><div class="ih">Projection bias</div><div class="id">Assuming others think, feel, and act the <b>same way you do</b>.</div></div></div>
+    <div class="icoline" style="margin:0"><div class="icn">👥</div><div class="ict"><div class="ih">Social identity theory</div><div class="id">Judging others by the <b>groups</b> they belong to.</div></div></div>
+    <div class="icoline" style="margin:0"><div class="icn">🏷</div><div class="ict"><div class="ih">Stereotypes</div><div class="id">Assumptions about people based on group membership — risky when generalizations are inaccurate.</div></div></div>
+  </div>
+  <div class="qnote" style="margin-top:16px">This is why Facebook, Google, Kaiser Permanente and others run <b>diversity training</b> — faulty perceptions can lead to illegal discrimination.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.5</span></div>
+</section>
+
+<!-- ============ SLIDE 36: HEURISTICS / AVAILABILITY ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.5</span> Rules of thumb</div>
+  <h2 class="head"><span class="accent">Heuristics</span> — helpful, until they aren't</h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col">
+      <div class="def" style="margin-bottom:16px">
+        <div class="lab">Definition</div>
+        <div class="word">Heuristics</div>
+        <div class="txt">Simple, efficient <b>rules of thumb</b> that let us decide more easily. Usually they lead to correct decisions — but they can bias us.</div>
+      </div>
+      <div class="def" style="border-left-color:var(--amber)">
+        <div class="lab">Definition</div>
+        <div class="word">Availability Bias</div>
+        <div class="txt">Basing judgments on information that's <b>easier to recall</b>.</div>
+      </div>
+    </div>
+    <div class="col card pale" style="justify-content:center">
+      <div style="font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--amber-2);margin-bottom:10px">Why we fear flying</div>
+      <p style="font-size:18px;line-height:1.55;color:#254651">Every plane crash is <b style="color:var(--sapphire)">plastered all over the news</b>, making crashes more available in memory than the millions of safe landings — even though statistics say driving is riskier.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.5</span></div>
+</section>
+
+<!-- ============ SLIDE 37: TABLE 8-4 BIASES ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Table 8-4</span> Six more biases</div>
+  <h2 class="head">The usual <span class="accent">suspects</span></h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:grid;grid-template-columns:1fr 1fr;gap:11px;align-content:center">
+    <div class="card" style="padding:14px 18px"><div style="font-weight:800;color:var(--sapphire);font-size:16px;margin-bottom:3px">Anchoring</div><div style="font-size:14px;color:#4a6675;line-height:1.4">Relying too heavily on one piece of info — even an irrelevant one.</div></div>
+    <div class="card" style="padding:14px 18px"><div style="font-weight:800;color:var(--sapphire);font-size:16px;margin-bottom:3px">Framing</div><div style="font-size:14px;color:#4a6675;line-height:1.4">Deciding differently based on how a choice is worded (gain vs. loss).</div></div>
+    <div class="card" style="padding:14px 18px"><div style="font-weight:800;color:var(--sapphire);font-size:16px;margin-bottom:3px">Representativeness</div><div style="font-size:14px;color:#4a6675;line-height:1.4">Assuming an event resembles a similar one — the "gambler's fallacy."</div></div>
+    <div class="card" style="padding:14px 18px"><div style="font-weight:800;color:var(--sapphire);font-size:16px;margin-bottom:3px">Contrast</div><div style="font-size:14px;color:#4a6675;line-height:1.4">Judging things against whatever reference point is nearby.</div></div>
+    <div class="card" style="padding:14px 18px"><div style="font-weight:800;color:var(--sapphire);font-size:16px;margin-bottom:3px">Recency</div><div style="font-size:14px;color:#4a6675;line-height:1.4">Weighing recent events more than earlier ones.</div></div>
+    <div class="card" style="padding:14px 18px"><div style="font-weight:800;color:var(--sapphire);font-size:16px;margin-bottom:3px">Ratio Bias Effect</div><div style="font-size:14px;color:#4a6675;line-height:1.4">"Feeling" better odds with 7-in-100 than 1-in-10.</div></div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.5</span></div>
+</section>
+
+<!-- ============ SLIDE 38: TOOL 9 — BIAS QUIZ ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="livetag"><span class="pulse"></span>Live Tool 8</span> &nbsp;Name that bias</div>
+  <div class="lab grow">
+    <div class="lab-top">
+      <div class="lt-name"><span class="ic">🕵️</span> Spot the Bias</div>
+      <div class="scorepill" id="bz-scorepill">0 correct</div>
+    </div>
+    <div class="lab-body">
+      <div class="bz-body">
+        <div class="bz-main">
+          <div class="bz-scenario">
+            <div class="bzl"><span id="bz-num">Scenario 1 of 6</span></div>
+            <div class="bzt" id="bz-text">—</div>
+          </div>
+          <div class="bz-opts" id="bz-opts"></div>
+          <div class="bz-fb" id="bz-fb"></div>
+        </div>
+        <div class="bz-side">
+          <div class="bz-progress">
+            <div class="bpl">Score</div>
+            <div class="bpscore"><span id="bz-score">0</span><span class="bptot">/6</span></div>
+            <div class="bz-dots" id="bz-dots"></div>
+          </div>
+          <button class="btn amber" id="bz-next" style="display:none">Next →</button>
+          <div class="bz-legend"><b>Being aware</b> of these errors is exactly what helps us commit them <b>less often</b> — the whole point of studying them.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.5 · Interactive</span></div>
+</section>
+
+<!-- ============ SLIDE 39: FAULTY ATTRIBUTIONS ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.5</span> Problem 3 · Faulty attributions</div>
+  <h2 class="head">Was it <span class="accent">them</span> or the <span class="accent">situation?</span></h2>
+  <div class="h-rule"></div>
+  <p class="body" style="margin-bottom:16px">When a coworker (say, Joe) shows up late and misses a presentation, we judge <strong>why</strong> — internal cause (he's lazy) or external cause (bad traffic). Two biases distort that judgment:</p>
+  <div class="row grow">
+    <div class="col def" style="justify-content:center">
+      <div class="lab">Definition</div>
+      <div class="word">Fundamental Attribution Error</div>
+      <div class="txt">We tend to judge <b>others'</b> behavior as caused by <b>internal</b> factors (ability, motivation, attitude).</div>
+    </div>
+    <div class="col def" style="border-left-color:var(--amber);justify-content:center">
+      <div class="lab">Definition</div>
+      <div class="word">Self-Serving Bias</div>
+      <div class="txt">We attribute our own <b>failures to external</b> factors, but our own <b>successes to internal</b> ones.</div>
+    </div>
+  </div>
+  <div class="qnote" style="margin-top:16px"><b>Culture shapes this:</b> the U.S. tends to blame individuals; East Asian cultures tend to blame the organization itself.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.5</span></div>
+</section>
+
+<!-- ============ SLIDE 40: FIGURE 8-5 CDC ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Figure 8-5</span> Three questions</div>
+  <h2 class="head">Consensus · Distinctiveness · Consistency</h2>
+  <div class="h-rule"></div>
+  <p class="body" style="margin-bottom:14px">When we know the person, we ask three questions. The pattern of answers points to an internal or external attribution:</p>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:14px">
+    <div class="row">
+      <div class="col card" style="padding:16px 20px"><div style="font-weight:800;color:var(--sapphire);font-size:17px;margin-bottom:4px">Consensus</div><div style="font-size:15px;color:#4a6675;line-height:1.4">Did others act the same way? <i>Did coworkers arrive late too?</i></div></div>
+      <div class="col card" style="padding:16px 20px"><div style="font-weight:800;color:var(--sapphire);font-size:17px;margin-bottom:4px">Distinctiveness</div><div style="font-size:15px;color:#4a6675;line-height:1.4">Does the person act differently elsewhere? <i>Is Joe late to personal things too?</i></div></div>
+      <div class="col card" style="padding:16px 20px"><div style="font-weight:800;color:var(--sapphire);font-size:17px;margin-bottom:4px">Consistency</div><div style="font-size:15px;color:#4a6675;line-height:1.4">Do they always do this? <i>Has Joe been late before?</i></div></div>
+    </div>
+    <div class="row">
+      <div class="col card" style="background:linear-gradient(135deg,#0d4f69,#1a7ea3);color:#fff"><div style="font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#cfeaf4">Internal attribution</div><div style="font-size:16px;margin-top:6px;line-height:1.4"><b>Low</b> consensus · <b>Low</b> distinctiveness · <b>High</b> consistency → it's the person</div></div>
+      <div class="col card" style="background:linear-gradient(135deg,#b06f16,#e79a2b);color:#fff"><div style="font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#fff5e4">External attribution</div><div style="font-size:16px;margin-top:6px;line-height:1.4"><b>High</b> consensus · <b>High</b> distinctiveness · <b>Low</b> consistency → it's the situation</div></div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.5</span></div>
+</section>
+
+<!-- ============ SLIDE 41: TOOL 8 — ATTRIBUTION ANALYZER ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="livetag"><span class="pulse"></span>Live Tool 9</span> &nbsp;Set the three cues, watch the verdict</div>
+  <div class="lab grow">
+    <div class="lab-top">
+      <div class="lt-name"><span class="ic">🧠</span> Attribution Analyzer</div>
+      <div class="lt-sub">"Why did Joe show up late?"</div>
+    </div>
+    <div class="lab-body">
+      <div class="at-body">
+        <div class="at-controls">
+          <div class="at-cue">
+            <div class="atq"><span class="atname">Consensus</span><span class="atdesc">Did others arrive late on the same day?</span></div>
+            <div class="at-toggle" data-cue="consensus"><div class="atslide"></div><div class="atopt on" data-v="low">Low · others were on time</div><div class="atopt" data-v="high">High · others were late too</div></div>
+          </div>
+          <div class="at-cue">
+            <div class="atq"><span class="atname">Distinctiveness</span><span class="atdesc">Is Joe irresponsible with other commitments too?</span></div>
+            <div class="at-toggle" data-cue="distinct"><div class="atslide"></div><div class="atopt on" data-v="low">Low · late for everything</div><div class="atopt" data-v="high">High · only late here</div></div>
+          </div>
+          <div class="at-cue">
+            <div class="atq"><span class="atname">Consistency</span><span class="atdesc">Has Joe arrived late for work before?</span></div>
+            <div class="at-toggle" data-cue="consist"><div class="atslide" style="left:calc(50% + 0px)"></div><div class="atopt" data-v="low">Low · never before</div><div class="atopt on" data-v="high">High · always late</div></div>
+          </div>
+        </div>
+        <div class="at-result at-int" id="at-result">
+          <div class="aricon" id="at-icon">👤</div>
+          <div class="arl">The verdict</div>
+          <div class="arname" id="at-name">Internal Attribution</div>
+          <div class="artxt" id="at-txt">It's the person — laziness or low motivation.</div>
+          <div class="arex" id="at-ex">Low consensus + Low distinctiveness + High consistency points to Joe himself.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.5 · Interactive</span></div>
+</section>
+
+<!-- ============ SLIDE 42: ESCALATION OF COMMITMENT ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.5</span> Problem 4 · Escalation of commitment</div>
+  <h2 class="head">Throwing <span class="accent">good money after bad</span></h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col" style="flex:1.1">
+      <div class="def" style="margin-bottom:16px">
+        <div class="lab">Definition</div>
+        <div class="word">Escalation of Commitment</div>
+        <div class="txt">The decision to <b>continue following a failing course of action</b>.</div>
+      </div>
+      <p class="body">People escalate to avoid looking incompetent or admitting a mistake — especially when they've <strong>invested a lot</strong> and the project seems close to completion.</p>
+      <div class="qnote" style="margin-top:14px"><b>The fix:</b> focus on what you have to <b>gain by moving on</b>, not what you'd lose.</div>
+    </div>
+    <div class="col card" style="flex:1;background:linear-gradient(135deg,var(--sapphire-3),var(--sapphire));color:#fff;justify-content:center">
+      <div style="font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sky-2);margin-bottom:12px">Denver Airport baggage system</div>
+      <p style="font-size:17px;line-height:1.55;color:#e6f4f9">Budgeted at <b style="color:#fff">$186M</b>, costs rose <b style="color:#fff">$1M per day</b>. It never worked well. United was the only airline to use it — and took <b style="color:#fff">10 years</b> to finally cut its losses.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.5</span></div>
+</section>
+
+<!-- ============ SLIDE 43: DIVIDER 8.6 ============ -->
+<section class="slide divider">
+  <div class="dnum">8.6</div>
+  <div class="deye">Does it pay off?</div>
+  <h2>How Important Is Learning?</h2>
+  <div class="dsub">Learning connects to the two big outcomes in the OB model — job performance and organizational commitment. But the two links are not equally strong.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.6</span></div>
+</section>
+
+<!-- ============ SLIDE 44: FIGURE 8-7 ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Figure 8-7</span> The evidence</div>
+  <h2 class="head">Effects on performance &amp; commitment</h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:26px">
+    <div class="card" style="display:flex;align-items:center;gap:24px;padding:24px 28px">
+      <div style="flex:none;text-align:center"><div class="badge sky" style="width:70px;height:70px;font-size:16px;flex-direction:column">JOB<br>PERF.</div></div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px"><span style="font-size:20px;font-weight:800;color:var(--ink)">Moderate positive effect</span><span style="background:var(--amber);color:#3a2705;font-weight:800;font-size:13px;padding:3px 11px;border-radius:20px;font-family:var(--mono)">r ≈ .30</span></div>
+        <div style="height:20px;background:#e6eef2;border-radius:10px;overflow:hidden;margin-bottom:8px"><div style="width:60%;height:100%;background:linear-gradient(90deg,var(--sapphire),var(--amber));border-radius:10px"></div></div>
+        <p style="font-size:15px;color:#4a6675;line-height:1.4">Employees who gain knowledge and skill have higher <b style="color:var(--sapphire)">task performance</b>. Likely an underestimate, since tacit knowledge is hard to measure.</p>
+      </div>
+    </div>
+    <div class="card" style="display:flex;align-items:center;gap:24px;padding:24px 28px">
+      <div style="flex:none;text-align:center"><div class="badge" style="width:70px;height:70px;font-size:15px;flex-direction:column;background:var(--slate)">ORG.<br>COMMIT.</div></div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px"><span style="font-size:20px;font-weight:800;color:var(--ink)">Weak positive effect</span><span style="background:var(--pale);color:var(--sapphire);font-weight:800;font-size:13px;padding:3px 11px;border-radius:20px;font-family:var(--mono);border:1px solid #bcd8e2">r ≈ .10</span></div>
+        <div style="height:20px;background:#e6eef2;border-radius:10px;overflow:hidden;margin-bottom:8px"><div style="width:20%;height:100%;background:var(--slate);border-radius:10px"></div></div>
+        <p style="font-size:15px;color:#4a6675;line-height:1.4">More job knowledge → slightly more <b style="color:var(--sapphire)">emotional attachment</b>. But high expertise can make you more marketable, lowering continuance commitment.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.6</span></div>
+</section>
+
+<!-- ============ SLIDE 45: DIVIDER 8.7 ============ -->
+<section class="slide divider">
+  <div class="dnum">8.7</div>
+  <div class="deye">What organizations can do</div>
+  <h2>Application: Training</h2>
+  <div class="dsub">Companies spend $150B+ a year to build expertise — through formal training, knowledge transfer from veterans, and communities of practice.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.7</span></div>
+</section>
+
+<!-- ============ SLIDE 46: TRAINING METHODS ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.7</span> Fostering learning</div>
+  <h2 class="head">Three ways to <span class="accent">spread knowledge</span></h2>
+  <div class="h-rule"></div>
+  <div class="three grow" style="align-content:center">
+    <div class="card"><div class="badge" style="margin-bottom:12px">🎓</div><div style="font-size:18px;font-weight:800;color:var(--ink);margin-bottom:8px">Training</div><p style="font-size:14.5px;line-height:1.45;color:#4a6675">A systematic effort to teach job-related knowledge &amp; behavior. E-learning is growing fast. <b style="color:var(--sapphire)">34.1 hrs/yr</b> per employee.</p></div>
+    <div class="card"><div class="badge amber" style="margin-bottom:12px">🤝</div><div style="font-size:18px;font-weight:800;color:var(--ink);margin-bottom:8px">Knowledge transfer</div><p style="font-size:14.5px;line-height:1.45;color:#4a6675">Behavior modeling training moves <b style="color:var(--sapphire)">tacit knowledge</b> from veterans to newcomers. Herman Miller phases in retirement to pass on skills.</p></div>
+    <div class="card"><div class="badge sky" style="margin-bottom:12px">💬</div><div style="font-size:18px;font-weight:800;color:var(--ink);margin-bottom:8px">Communities of practice</div><p style="font-size:14.5px;line-height:1.45;color:#4a6675">Groups who <b style="color:var(--sapphire)">learn from each other</b> by collaborating over time — often via messaging &amp; social tools like Slack.</p></div>
+  </div>
+  <div class="qnote" style="margin-top:16px">One key to passing tacit knowledge between coworkers? <b>Trust</b> — the subject of Chapter 7.</div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.7</span></div>
+</section>
+
+<!-- ============ SLIDE 47: TRANSFER OF TRAINING ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">8.7</span> Making it stick</div>
+  <h2 class="head">Transfer of <span class="accent">training</span></h2>
+  <div class="h-rule"></div>
+  <div class="row grow">
+    <div class="col" style="flex:1.1">
+      <div class="def" style="margin-bottom:16px">
+        <div class="lab">Definition</div>
+        <div class="word">Transfer of Training</div>
+        <div class="txt">When knowledge and skills learned in training are <b>maintained</b> on the job and <b>generalized</b> to the workplace.</div>
+      </div>
+      <div class="def" style="border-left-color:var(--amber)">
+        <div class="lab">Definition</div>
+        <div class="word">Climate for Transfer</div>
+        <div class="txt">A work environment that <b>supports the use of new skills</b>.</div>
+      </div>
+    </div>
+    <div class="col" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:11px">
+      <div style="font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:2px">What builds that climate</div>
+      <div class="icoline" style="margin:0"><div class="icn" style="width:38px;height:38px;font-size:17px">1</div><div class="ict"><div class="ih" style="font-size:16px">Manager support</div><div class="id" style="font-size:14px">The single most important factor.</div></div></div>
+      <div class="icoline" style="margin:0"><div class="icn" style="width:38px;height:38px;font-size:17px">2</div><div class="ict"><div class="ih" style="font-size:16px">Peer support</div><div class="id" style="font-size:14px">Fellow trainees reduce anxiety, share problems.</div></div></div>
+      <div class="icoline" style="margin:0"><div class="icn" style="width:38px;height:38px;font-size:17px">3</div><div class="ict"><div class="ih" style="font-size:16px">Chances to practice</div><div class="id" style="font-size:14px">Practice &amp; repetition are key to learning.</div></div></div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Section 8.7</span></div>
+</section>
+
+<!-- ============ SLIDE 48: TAKEAWAYS ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Summary</span> The seven answers</div>
+  <h2 class="head">Chapter <span class="accent">takeaways</span></h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:grid;grid-template-columns:1fr 1fr;gap:9px 26px;align-content:center;font-size:14.5px">
+    <div style="display:flex;gap:10px"><b style="color:var(--sapphire);flex:none">8.1</b><span style="color:#33525d;line-height:1.4">Learning is a permanent change from experience; it drives faster decisions &amp; better alternatives.</span></div>
+    <div style="display:flex;gap:10px"><b style="color:var(--sapphire);flex:none">8.5</b><span style="color:#33525d;line-height:1.4">Limited info, faulty perceptions, faulty attributions &amp; escalation derail decisions.</span></div>
+    <div style="display:flex;gap:10px"><b style="color:var(--sapphire);flex:none">8.2</b><span style="color:#33525d;line-height:1.4">Explicit knowledge is easily shared; tacit knowledge is learned only through experience.</span></div>
+    <div style="display:flex;gap:10px"><b style="color:var(--sapphire);flex:none">8.6</b><span style="color:#33525d;line-height:1.4">Learning has a moderate link to performance, a weak link to commitment.</span></div>
+    <div style="display:flex;gap:10px"><b style="color:var(--sapphire);flex:none">8.3</b><span style="color:#33525d;line-height:1.4">We learn via reinforcement, observation, and our own goal orientation.</span></div>
+    <div style="display:flex;gap:10px"><b style="color:var(--sapphire);flex:none">8.7</b><span style="color:#33525d;line-height:1.4">Training &amp; knowledge transfer give employees more to decide with.</span></div>
+    <div style="display:flex;gap:10px"><b style="color:var(--sapphire);flex:none">8.4</b><span style="color:#33525d;line-height:1.4">Experts make programmed decisions; new problems need the rational model.</span></div>
+    <div style="display:flex;gap:10px;align-items:center;background:var(--pale);border-radius:10px;padding:8px 12px"><b style="color:var(--amber-2);flex:none">★</b><span style="color:#33525d;line-height:1.4">You tried 9 of these ideas hands-on in the live tools.</span></div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Chapter 8 Summary</span></div>
+</section>
+
+<!-- ============ SLIDE 49: KEY TERMS ============ -->
+<section class="slide">
+  <div class="eyebrow"><span class="tag">Key Terms</span> Vocabulary check</div>
+  <h2 class="head">The <span class="accent">language</span> of Chapter 8</h2>
+  <div class="h-rule"></div>
+  <div class="grow" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;align-content:start">
+    <div>
+      <div style="font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sapphire);margin-bottom:8px;border-bottom:2px solid var(--pale);padding-bottom:5px">Learning</div>
+      <div style="font-size:13px;line-height:1.85;color:#3a5661">Learning<br>Expertise<br>Explicit knowledge<br>Tacit knowledge<br>Learning orientation<br>Perf.-prove orientation<br>Perf.-avoid orientation</div>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sapphire);margin-bottom:8px;border-bottom:2px solid var(--pale);padding-bottom:5px">Reinforcement</div>
+      <div style="font-size:13px;line-height:1.85;color:#3a5661">Contingencies of reinf.<br>Positive reinforcement<br>Negative reinforcement<br>Punishment · Extinction<br>Schedules of reinf.<br>Social learning theory<br>Behavioral modeling</div>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sapphire);margin-bottom:8px;border-bottom:2px solid var(--pale);padding-bottom:5px">Decision Making</div>
+      <div style="font-size:13px;line-height:1.85;color:#3a5661">Decision making<br>Programmed decision<br>Nonprogrammed decision<br>Intuition · Crisis situation<br>Rational decision model<br>Bounded rationality<br>Satisficing</div>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sapphire);margin-bottom:8px;border-bottom:2px solid var(--pale);padding-bottom:5px">Biases &amp; Training</div>
+      <div style="font-size:13px;line-height:1.85;color:#3a5661">Selective perception<br>Projection bias · Heuristics<br>Availability bias<br>Fundamental attrib. error<br>Self-serving bias<br>Escalation of commitment<br>Transfer of training</div>
+    </div>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Chapter 8 · Key Terms</span></div>
+</section>
+
+<!-- ============ SLIDE 50: CLOSING ============ -->
+<section class="slide divider">
+  <div class="nodes lite" style="margin-bottom:26px">
+    <span class="dot"></span><span class="ln"></span><span class="dot"></span><span class="ln"></span><span class="dot"></span><span class="ln"></span><span class="dot"></span>
+  </div>
+  <div class="deye">End of Chapter 8</div>
+  <h2>Learning becomes<br>better decisions.</h2>
+  <div class="dsub" style="margin-top:22px">Reinforcement + observation build explicit &amp; tacit knowledge → expertise → programmed and rational decisions. Watch out for the four decision-making problems along the way.</div>
+  <div style="position:relative;margin-top:34px;display:flex;gap:14px;flex-wrap:wrap">
+    <span style="background:rgba(255,255,255,.14);color:#fff;border-radius:6px;padding:9px 16px;font-size:15px;font-weight:700">Thank you!</span>
+    <span style="background:rgba(255,255,255,.14);color:#fff;border-radius:6px;padding:9px 16px;font-size:15px;font-weight:700">↑ Scroll back to replay any tool</span>
+  </div>
+  <div class="foot"><span class="lg">IS 340 · MIS</span><span>Organizational Behavior · Colquitt, LePine &amp; Wesson</span></div>
+</section>
+
+</div><!-- /stage -->
+
+<!-- ============ CHROME ============ -->
+<div class="hint">← → arrows · Space · or click the buttons</div>
+<div class="nav">
+  <button id="btn-prev" aria-label="Previous slide">‹</button>
+  <span class="count"><span id="cur">1</span> / <span id="tot">50</span></span>
+  <button id="btn-next" aria-label="Next slide">›</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ======================= NAVIGATION + SCALING ======================= */
+  var stage, slides, tot, idx=0;
+
+  function scale(){
+    if(!stage) return;
+    var s=Math.min(window.innerWidth/1280, window.innerHeight/720);
+    stage.style.transform="translate(-50%,-50%) scale("+s+")";
+  }
+  window.addEventListener("resize", scale);
+
+  function go(n){
+    if(n<0)n=0; if(n>=tot)n=tot-1;
+    slides[idx].classList.remove("active");
+    idx=n;
+    slides[idx].classList.add("active");
+    document.getElementById("cur").textContent=idx+1;
+    document.getElementById("prog").style.width=(tot>1?(idx/(tot-1)*100):0)+"%";
+  }
+  function next(){ go(idx+1); }
+  function prev(){ go(idx-1); }
+
+  function wireNav(){
+    stage=document.getElementById("stage");
+    slides=Array.prototype.slice.call(document.querySelectorAll(".slide"));
+    tot=slides.length;
+    document.getElementById("tot").textContent=tot;
+    document.getElementById("btn-next").addEventListener("click",next);
+    document.getElementById("btn-prev").addEventListener("click",prev);
+    window.addEventListener("keydown",function(e){
+      var tag=(e.target.tagName||"").toLowerCase();
+      if(tag==="input"||tag==="textarea") return;
+      if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){e.preventDefault();next();}
+      else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();prev();}
+      else if(e.key==="Home"){go(0);}
+      else if(e.key==="End"){go(tot-1);}
+    });
+    document.getElementById("prog").style.width="0%";
+    scale();
+  }
+
+  /* ======================= TOOL 1 · REINFORCEMENT DETECTIVE ======================= */
+  function initRC(){
+    var S=[
+      {t:"A manager gives an employee public recognition after she lands a big new client.",k:"pos",e:"A reward (recognition) is ADDED after a wanted behavior, so it increases that behavior."},
+      {t:"After you consistently hit your targets, your boss stops assigning you the tedious weekend shifts you dislike.",k:"neg",e:"Something disliked (weekend shifts) is REMOVED after a wanted behavior, so it increases the behavior. \u201cNegative\u201d still means MORE."},
+      {t:"An employee is suspended without pay for repeatedly showing up late.",k:"pun",e:"Something disliked (suspension) is ADDED after an unwanted behavior, so it decreases the behavior."},
+      {t:"A coworker acts childish for attention. The team decides to simply ignore it, and the behavior fades away.",k:"ext",e:"A reward (attention) is REMOVED after an unwanted behavior, so it fades. That is extinction."},
+      {t:"You receive a bonus every time you complete a certified safety course.",k:"pos",e:"A reward (bonus) is ADDED after a wanted behavior, so it increases the behavior."},
+      {t:"A worker used to stay late to finish tasks, but the manager stopped acknowledging it, so the worker stopped staying late.",k:"ext",e:"The reward (acknowledgment) was REMOVED, so a good behavior faded. Doing nothing to reinforce good work is extinction!"},
+      {t:"An employee is fired for gross misconduct.",k:"pun",e:"Something very disliked (firing) is ADDED after an unwanted behavior, so it decreases that behavior."},
+      {t:"Because you always follow safety procedures, your supervisor removes the constant nagging reminders.",k:"neg",e:"Something disliked (nagging) is REMOVED after a wanted behavior, so it increases the behavior."}
+    ];
+    var cells=document.querySelectorAll(".rc-matrix [data-k]");
+    var txt=document.getElementById("rc-text"), cnt=document.getElementById("rc-count");
+    var fb=document.getElementById("rc-fb"), nextBtn=document.getElementById("rc-next"), scoreEl=document.getElementById("rc-score");
+    var i=0,score=0,answered=0,locked=false;
+    function load(){
+      locked=false;
+      txt.textContent=S[i].t;
+      cnt.textContent="Scenario "+(i+1)+" of "+S.length;
+      fb.className="rc-fb"; fb.innerHTML="";
+      nextBtn.style.display="none";
+      cells.forEach(function(c){c.classList.remove("picked","right","wrong");});
+    }
+    cells.forEach(function(c){
+      c.addEventListener("click",function(){
+        if(locked)return;
+        locked=true; answered++;
+        var pick=c.getAttribute("data-k"), correct=S[i].k, ok=pick===correct;
+        if(ok){ score++; c.classList.add("right"); fb.className="rc-fb ok show"; fb.innerHTML="<b>Correct!</b> "+S[i].e; }
+        else{
+          c.classList.add("wrong");
+          cells.forEach(function(cc){ if(cc.getAttribute("data-k")===correct) cc.classList.add("right"); });
+          fb.className="rc-fb no show"; fb.innerHTML="<b>Not quite.</b> "+S[i].e;
+        }
+        scoreEl.textContent=score+" / "+answered;
+        nextBtn.style.display="inline-block";
+        nextBtn.textContent=i<S.length-1?"Next scenario \u2192":"\u21ba Start over";
+      });
+    });
+    nextBtn.addEventListener("click",function(){
+      if(i<S.length-1){ i++; } else { i=0; score=0; answered=0; scoreEl.textContent="0 / 0"; }
+      load();
+    });
+    load();
+  }
+
+  /* ======================= TOOL 2 · SCHEDULES SIMULATOR ======================= */
+  function initSR(){
+    var S=[
+      {key:"cont",name:"Continuous",tag:"Praise",ex:"A reward after every single action.",perf:65,note:"High at first \u2014 but the moment the reward stops, the behavior stops too."},
+      {key:"fi",name:"Fixed Interval",tag:"Paycheck",ex:"A reward on a set, predictable schedule (like a paycheck).",perf:45,note:"Average. Effort tends to spike right before each scheduled reward."},
+      {key:"vi",name:"Variable Interval",tag:"Walk-by",ex:"A supervisor walking by at random, unpredictable times.",perf:60,note:"Moderately high & steady \u2014 you never know when they will check."},
+      {key:"fr",name:"Fixed Ratio",tag:"Piece-rate",ex:"A reward after a fixed number of actions (piece-rate pay).",perf:75,note:"High. A brief pause after each reward, then straight back to work."},
+      {key:"vr",name:"Variable Ratio",tag:"Slot machine",ex:"Commission or a slot machine \u2014 reward after a random number of actions.",perf:95,note:"Very high! You keep going because the next action might be the winner."}
+    ];
+    var picker=document.getElementById("sr-picker");
+    var title=document.getElementById("sr-title"), exEl=document.getElementById("sr-ex");
+    var track=document.getElementById("sr-track");
+    var actsEl=document.getElementById("sr-acts"), rewsEl=document.getElementById("sr-rews");
+    var fill=document.getElementById("sr-fill"), note=document.getElementById("sr-note");
+    var cur=4, acts=0, rews=0, hist=[], target=0;
+    S.forEach(function(s,ix){
+      var b=document.createElement("div");
+      b.className="sr-tab"+(ix===cur?" on":"");
+      b.innerHTML=s.name+"<span class='sre'>"+s.tag+"</span>";
+      b.addEventListener("click",function(){ select(ix); });
+      picker.appendChild(b);
+    });
+    function newTarget(){
+      var s=S[cur];
+      if(s.key==="vi") target=acts+2+Math.floor(Math.random()*7);
+      else if(s.key==="vr") target=acts+1+Math.floor(Math.random()*7);
+    }
+    function select(ix){
+      cur=ix; acts=0; rews=0; hist=[];
+      Array.prototype.forEach.call(picker.children,function(c,ci){ c.classList.toggle("on",ci===ix); });
+      var s=S[ix];
+      title.textContent=s.name; exEl.textContent=s.ex;
+      actsEl.textContent="0"; rewsEl.textContent="0";
+      fill.style.width=s.perf+"%"; note.textContent=s.note;
+      newTarget(); draw();
+    }
+    function work(){
+      acts++;
+      var s=S[cur], r=false;
+      if(s.key==="cont") r=true;
+      else if(s.key==="fi") r=(acts%5===0);
+      else if(s.key==="fr") r=(acts%4===0);
+      else if(s.key==="vi"||s.key==="vr"){ if(acts>=target){ r=true; newTarget(); } }
+      if(r) rews++;
+      hist.push(r);
+      actsEl.textContent=acts; rewsEl.textContent=rews;
+      draw();
+    }
+    function draw(){
+      track.innerHTML="";
+      var arr=hist.slice(-26);
+      var w=track.clientWidth||520;
+      var n=arr.length;
+      var gap=n>0?Math.min(18,(w-16)/n):18;
+      arr.forEach(function(r,ix){
+        var d=document.createElement("div");
+        d.className="sr-token "+(r?"sr-reward":"sr-behav");
+        d.style.left=(ix*gap)+"px";
+        d.style.height=(r?"78%":"38%");
+        track.appendChild(d);
+      });
+    }
+    document.getElementById("sr-work").addEventListener("click",work);
+    select(cur);
+  }
+
+  /* ======================= TOOL 3 · KNOWLEDGE SORTER ======================= */
+  function initKT(){
+    var K=[
+      {q:"Your company's official written vacation policy",a:"e"},
+      {q:"Knowing exactly how to calm a furious customer",a:"t"},
+      {q:"A step-by-step software installation manual",a:"e"},
+      {q:"A chef's feel for when a dish needs more salt",a:"t"},
+      {q:"The formula for calculating sales tax",a:"e"},
+      {q:"Sensing that a negotiation is about to fall apart",a:"t"},
+      {q:"A wiring diagram in a technician's handbook",a:"e"},
+      {q:"Riding a bicycle without thinking about it",a:"t"}
+    ];
+    var wrap=document.getElementById("kt-cards"), sub=document.getElementById("kt-sub");
+    var done=0, score=0;
+    K.forEach(function(item){
+      var card=document.createElement("div"); card.className="kt-card";
+      card.innerHTML="<div class='ktq'>"+item.q+"</div>"+
+        "<div class='ktbtns'><button class='kt-pick e'>Explicit</button><button class='kt-pick t'>Tacit</button></div>"+
+        "<div class='ktres'></div>";
+      var res=card.querySelector(".ktres");
+      function pick(choice){
+        card.classList.add("done"); done++;
+        var ok=choice===item.a; if(ok) score++;
+        res.className="ktres "+(ok?"ok":"no");
+        var label=item.a==="e"?"Explicit":"Tacit";
+        res.textContent=ok?("\u2713 "+label):("\u2717 It's "+label);
+        sub.textContent="Sorted "+done+" of "+K.length+" \u00b7 "+score+" correct";
+      }
+      card.querySelector(".kt-pick.e").addEventListener("click",function(){pick("e");});
+      card.querySelector(".kt-pick.t").addEventListener("click",function(){pick("t");});
+      wrap.appendChild(card);
+    });
+  }
+
+  /* ======================= TOOL 4 · BEHAVIORAL MODELING WALKTHROUGH ======================= */
+  function initBM(){
+    var STEPS=[
+      {lab:"Step 1 \u00b7 Attentional Processes",h:"Attention",txt:"The learner focuses on the critical behaviors the model performs \u2014 and accurately perceives them.",ex:"You spend <b>years as a passenger</b>, watching drivers steer, brake, and check their mirrors."},
+      {lab:"Step 2 \u00b7 Retention Processes",h:"Retention",txt:"The learner must remember exactly what the model did \u2014 even after the model is gone.",ex:"You <b>remember the sequence</b> \u2014 mirror, signal, shoulder-check, merge \u2014 without anyone showing you again."},
+      {lab:"Step 3 \u00b7 Production Processes",h:"Production",txt:"The learner needs the skill to reproduce the behavior, translating observation into real action.",ex:"Behind the wheel the <b>first time</b>, all that observation suddenly has to become coordinated action."},
+      {lab:"Step 4 \u00b7 Reinforcement",h:"Reinforcement",txt:"The learner sees the behavior rewarded \u2014 and is reinforced for doing it too.",ex:"You <b>pass your driving test</b>. That success reinforces the behavior, making you likely to keep doing it."}
+    ];
+    var steps=document.querySelectorAll("#bm-steps .bm-step");
+    var detail=document.getElementById("bm-detail");
+    var prev=document.getElementById("bm-prev"), nextB=document.getElementById("bm-next");
+    var i=0;
+    function render(){
+      steps.forEach(function(s,ix){
+        s.classList.remove("on","done");
+        if(ix<i) s.classList.add("done");
+        if(ix===i) s.classList.add("on");
+      });
+      var d=STEPS[i];
+      detail.innerHTML="<div class='bmdlab'>"+d.lab+"</div><div class='bmdh'>"+d.h+"</div><div class='bmdtxt'>"+d.txt+"</div><div class='bmdex'>"+d.ex+"</div>";
+      prev.disabled=(i===0);
+      nextB.textContent=i<STEPS.length-1?"Next step \u2192":"\u21ba Start over";
+    }
+    prev.addEventListener("click",function(){ if(i>0){i--;render();} });
+    nextB.addEventListener("click",function(){ if(i<STEPS.length-1){i++;}else{i=0;} render(); });
+    steps.forEach(function(s){ s.addEventListener("click",function(){ i=parseInt(s.getAttribute("data-i")); render(); }); });
+    render();
+  }
+
+  /* ======================= TOOL 5 · GOAL ORIENTATION ASSESSMENT ======================= */
+  function initGO(){
+    var Q=[
+      "I would rather do something difficult where I learn a lot than something easy.",
+      "I am constantly seeking out moments that allow me to better myself.",
+      "I relish the opportunity to learn new things by doing something I've never done before.",
+      "Taking a chance on something is worth it if I grow from it as a result.",
+      "I enjoy proving that I can perform better than others at work.",
+      "Working hard to show others how well I can do is important.",
+      "I like it when others know how well I can do things at work.",
+      "I generally won't try things if others might see me fail.",
+      "I avoid tasks that might show others that I have a low ability to be successful.",
+      "Even though I might learn from it, I won't try something new in front of others if it might show my low ability."
+    ];
+    var scroll=document.getElementById("go-scroll"), prog=document.getElementById("go-prog"), out=document.getElementById("go-out");
+    var ans=new Array(10).fill(null);
+    Q.forEach(function(q,ix){
+      var wrap=document.createElement("div"); wrap.className="go-q";
+      var scale="";
+      for(var v=1;v<=5;v++) scale+="<div class='go-opt' data-q='"+ix+"' data-v='"+v+"'>"+v+"</div>";
+      wrap.innerHTML="<div class='goqt'><span class='num'>"+(ix+1)+".</span>"+q+"</div><div class='go-scale'>"+scale+"</div>";
+      scroll.appendChild(wrap);
+    });
+    scroll.addEventListener("click",function(e){
+      var t=e.target; if(!t.classList.contains("go-opt")) return;
+      var qi=parseInt(t.getAttribute("data-q")), v=parseInt(t.getAttribute("data-v"));
+      ans[qi]=v;
+      Array.prototype.forEach.call(t.parentNode.children,function(c){c.classList.remove("sel");});
+      t.classList.add("sel");
+      var count=ans.filter(function(a){return a!==null;}).length;
+      prog.textContent=count+" / 10 answered";
+      if(count===10) compute();
+    });
+    function sum(a,b){var s=0;for(var i=a;i<=b;i++)s+=ans[i];return s;}
+    function dim(name,score,max,thresh,color,note){
+      var lvl=score>=thresh?"Above average":"Below average";
+      return "<div class='go-dim'><div class='god-top'><span class='god-name'>"+name+"</span><span class='god-score'>"+score+" / "+max+"</span></div>"+
+        "<div class='god-bar'><div class='god-fill' style='width:"+(score/max*100)+"%;background:"+color+"'></div></div>"+
+        "<div class='god-lvl' style='color:"+color+"'>"+lvl+" \u00b7 "+note+"</div></div>";
+    }
+    function compute(){
+      var L=sum(0,3),P=sum(4,6),A=sum(7,9);
+      out.innerHTML=
+        dim("Learning orientation",L,20,16,"#2f9e6b","builds competence, embraces challenge")+
+        dim("Performance-prove",P,15,11,"#126180","wants to look good to others")+
+        dim("Performance-avoid",A,15,11,"#cf5a4f","fears looking bad to others");
+    }
+  }
+
+  /* ======================= TOOL 6 · PROGRAMMED vs NONPROGRAMMED ======================= */
+  function initPF(){
+    var PF=[
+      "A regular customer calls with the exact billing question you answer every week.",
+      "Your company must respond to a brand-new competitor technology no one has ever seen.",
+      "An experienced nurse recognizes a familiar set of symptoms she has treated hundreds of times.",
+      "A sudden supply-chain collapse creates a crisis no one in the company has faced before.",
+      "You are closing out the routine monthly expense report, just like every other month."
+    ];
+    var i=Math.floor(Math.random()*PF.length);
+    var text=document.getElementById("pf-text");
+    var yes=document.getElementById("pf-yes"), no=document.getElementById("pf-no");
+    var prog=document.getElementById("pf-prog"), nonprog=document.getElementById("pf-nonprog");
+    var reset=document.getElementById("pf-reset");
+    function load(){
+      text.textContent=PF[i];
+      prog.classList.remove("lit"); nonprog.classList.remove("lit");
+      document.querySelectorAll("#pf-prog .pf-node, #pf-nonprog .pf-node").forEach(function(n){ n.classList.remove("show"); });
+      yes.disabled=false; no.disabled=false;
+    }
+    function reveal(el){
+      var nodes=el.querySelectorAll(".pf-node");
+      nodes.forEach(function(n,ix){ setTimeout(function(){ n.classList.add("show"); }, 220*(ix+1)); });
+    }
+    function choose(which){
+      yes.disabled=true; no.disabled=true;
+      if(which==="prog"){ prog.classList.add("lit"); reveal(prog); }
+      else { nonprog.classList.add("lit"); reveal(nonprog); }
+    }
+    yes.addEventListener("click",function(){ choose("prog"); });
+    no.addEventListener("click",function(){ choose("nonprog"); });
+    reset.addEventListener("click",function(){ i=(i+1)%PF.length; load(); });
+    load();
+  }
+
+  /* ======================= TOOL 7 · RATIONAL DECISION BUILDER ======================= */
+  function initRD(){
+    var RD=[
+      {name:"Choosing a new laptop",crit:["Price","Battery","Performance","Weight"],weights:[4,3,5,2],alts:["Budget Pick","All-Rounder","Powerhouse"],ratings:[[5,4,2,4],[4,4,4,3],[2,3,5,2]]},
+      {name:"Hiring a candidate",crit:["Experience","Culture Fit","Skills","Cost"],weights:[4,5,4,3],alts:["Candidate A","Candidate B","Candidate C"],ratings:[[5,3,4,2],[3,5,3,4],[4,4,5,3]]},
+      {name:"Picking a team offsite",crit:["Cost","Fun","Distance","Team-building"],weights:[3,4,2,5],alts:["Escape Room","Mountain Retreat","Beach Resort"],ratings:[[4,4,5,3],[3,5,2,5],[2,4,2,4]]}
+    ];
+    var cur=0;
+    var scEl=document.getElementById("rd-scenario"), tbl=document.getElementById("rd-tbl");
+    var winName=document.getElementById("rd-winname"), winScore=document.getElementById("rd-winscore"), rankRows=document.getElementById("rd-rankrows");
+    var weights=[], ratings=[];
+    RD.forEach(function(s,ix){
+      var c=document.createElement("div"); c.className="rd-schip"+(ix===0?" on":""); c.textContent=s.name;
+      c.addEventListener("click",function(){ cur=ix; Array.prototype.forEach.call(scEl.children,function(ch,ci){ ch.classList.toggle("on",ci===ix); }); build(); });
+      scEl.appendChild(c);
+    });
+    function build(){
+      var s=RD[cur];
+      weights=s.weights.slice();
+      ratings=s.ratings.map(function(r){return r.slice();});
+      var html="<tr><th class='alt'>Option</th>";
+      s.crit.forEach(function(c){ html+="<th class='crit'>"+c+"</th>"; });
+      html+="<th>Score</th></tr>";
+      html+="<tr class='rd-weightrow'><td class='alt'>Weight&nbsp;1\u20135</td>";
+      s.crit.forEach(function(c,ci){ html+="<td><input class='rd-wt' data-c='"+ci+"' type='number' min='1' max='5' value='"+weights[ci]+"'></td>"; });
+      html+="<td>\u2014</td></tr>";
+      s.alts.forEach(function(a,ai){
+        html+="<tr><td class='alt'>"+a+"</td>";
+        s.crit.forEach(function(c,ci){
+          var stars="";
+          for(var st=1;st<=5;st++) stars+="<span class='rd-star"+(st<=ratings[ai][ci]?" fill":"")+"' data-a='"+ai+"' data-c='"+ci+"' data-s='"+st+"'>\u2605</span>";
+          html+="<td><div class='rd-stars'>"+stars+"</div></td>";
+        });
+        html+="<td class='sc' data-a='"+ai+"'>0</td></tr>";
+      });
+      tbl.innerHTML=html;
+      tbl.querySelectorAll(".rd-star").forEach(function(st){
+        st.addEventListener("click",function(){
+          var ai=+st.getAttribute("data-a"), ci=+st.getAttribute("data-c"), val=+st.getAttribute("data-s");
+          ratings[ai][ci]=val;
+          var cell=st.parentNode;
+          cell.querySelectorAll(".rd-star").forEach(function(x){ x.classList.toggle("fill",(+x.getAttribute("data-s"))<=val); });
+          recompute();
+        });
+      });
+      tbl.querySelectorAll(".rd-wt").forEach(function(inp){
+        inp.addEventListener("input",function(){
+          var ci=+inp.getAttribute("data-c"), v=parseInt(inp.value); if(isNaN(v))v=0; if(v>5)v=5; if(v<0)v=0;
+          weights[ci]=v; recompute();
+        });
+      });
+      recompute();
+    }
+    function recompute(){
+      var s=RD[cur];
+      var scores=s.alts.map(function(a,ai){ var t=0; s.crit.forEach(function(c,ci){ t+=weights[ci]*ratings[ai][ci]; }); return t; });
+      tbl.querySelectorAll(".sc").forEach(function(cell){ var ai=+cell.getAttribute("data-a"); cell.textContent=scores[ai]; });
+      var maxScore=Math.max.apply(null,scores);
+      var order=scores.map(function(v,ix){return {v:v,i:ix};}).sort(function(x,y){return y.v-x.v;});
+      winName.textContent=s.alts[order[0].i];
+      winScore.textContent="weighted score "+order[0].v;
+      var rows="";
+      order.forEach(function(o,rank){
+        var pct=maxScore>0?(o.v/maxScore*100):0;
+        rows+="<div class='rd-rrow'><span class='rrn'>"+(rank+1)+"</span><span class='rrname'>"+s.alts[o.i]+"</span><div class='rrbar'><div class='rrbf' style='width:"+pct+"%'></div></div></div>";
+      });
+      rankRows.innerHTML=rows;
+    }
+    build();
+  }
+
+  /* ======================= TOOL 8 · ATTRIBUTION ANALYZER ======================= */
+  function initAT(){
+    var state={consensus:"low",distinct:"low",consist:"high"};
+    var toggles=document.querySelectorAll(".at-toggle");
+    var result=document.getElementById("at-result"), icon=document.getElementById("at-icon");
+    var name=document.getElementById("at-name"), txt=document.getElementById("at-txt"), ex=document.getElementById("at-ex");
+    toggles.forEach(function(tg){
+      var cue=tg.getAttribute("data-cue");
+      var opts=tg.querySelectorAll(".atopt");
+      var slide=tg.querySelector(".atslide");
+      var onOpt=tg.querySelector(".atopt.on");
+      var v0=onOpt?onOpt.getAttribute("data-v"):"low";
+      slide.style.left=(v0==="low")?"4px":"calc(50% + 0px)";
+      opts.forEach(function(o){
+        o.addEventListener("click",function(){
+          opts.forEach(function(x){x.classList.remove("on");});
+          o.classList.add("on");
+          var v=o.getAttribute("data-v");
+          state[cue]=v;
+          slide.style.left=(v==="low")?"4px":"calc(50% + 0px)";
+          update();
+        });
+      });
+    });
+    function update(){
+      var internal=0;
+      if(state.consensus==="low") internal++;
+      if(state.distinct==="low") internal++;
+      if(state.consist==="high") internal++;
+      var isInternal=internal>=2, strong=(internal===3||internal===0);
+      result.className="at-result "+(isInternal?"at-int":"at-ext");
+      icon.textContent=isInternal?"\ud83d\udc64":"\ud83c\udf0d";
+      name.textContent=isInternal?"Internal Attribution":"External Attribution";
+      if(isInternal) txt.textContent=strong?"It's the person \u2014 laziness, low motivation, or attitude.":"It leans toward the person, though the cues are mixed.";
+      else txt.textContent=strong?"It's the situation \u2014 bad traffic, a power outage, circumstances.":"It leans toward the situation, though the cues are mixed.";
+      ex.innerHTML="Consensus <b>"+state.consensus+"</b> \u00b7 Distinctiveness <b>"+state.distinct+"</b> \u00b7 Consistency <b>"+state.consist+"</b>";
+    }
+    update();
+  }
+
+  /* ======================= TOOL 9 · SPOT THE BIAS ======================= */
+  function initBZ(){
+    var BZ=[
+      {t:"At a wine auction, people who first wrote down a high number from their ID bid far more for the same bottle.",opts:["Anchoring","Framing","Recency","Contrast"],a:0,e:"Anchoring: an irrelevant number became a reference point that dragged the bids along with it."},
+      {t:"A gas station offers a \u201ccash discount\u201d instead of a \u201ccredit surcharge.\u201d Customers love it \u2014 even though the price is identical.",opts:["Availability","Framing","Anchoring","Representativeness"],a:1,e:"Framing: the same price feels better as a \u201cgain\u201d (a discount) than a \u201closs\u201d (a surcharge)."},
+      {t:"A coin lands heads 10 times in a row, so people bet that tails is now \u201cdue\u201d to appear.",opts:["Contrast","Recency","Representativeness","Anchoring"],a:2,e:"Representativeness (the gambler's fallacy): each flip is independent, so the odds are still 50/50."},
+      {t:"After seeing news coverage of a plane crash, someone becomes afraid to fly but happily drives everywhere.",opts:["Availability","Framing","Recency","Contrast"],a:0,e:"Availability bias: vivid, memorable crashes are far easier to recall than millions of safe flights."},
+      {t:"A manager rates an employee mostly on what they did last month, ignoring a strong performance earlier in the year.",opts:["Anchoring","Recency","Representativeness","Framing"],a:1,e:"Recency: recent events get weighted far more heavily than earlier ones."},
+      {t:"Lukewarm water feels cold to a hand just pulled from hot water \u2014 but hot to a hand from ice water.",opts:["Contrast","Availability","Anchoring","Recency"],a:0,e:"Contrast: we judge things against whatever reference point happens to be nearby."}
+    ];
+    var i=0, score=0, answered=new Array(BZ.length).fill(null);
+    var numEl=document.getElementById("bz-num"), textEl=document.getElementById("bz-text"), optsEl=document.getElementById("bz-opts");
+    var fb=document.getElementById("bz-fb"), scoreEl=document.getElementById("bz-score"), scorepill=document.getElementById("bz-scorepill");
+    var dots=document.getElementById("bz-dots"), nextBtn=document.getElementById("bz-next");
+    BZ.forEach(function(){ var d=document.createElement("div"); d.className="bz-dot"; dots.appendChild(d); });
+    function renderDots(){
+      Array.prototype.forEach.call(dots.children,function(d,ix){
+        d.className="bz-dot";
+        if(answered[ix]==="ok") d.classList.add("done");
+        else if(answered[ix]==="no") d.classList.add("miss");
+        if(ix===i && answered[ix]===null) d.classList.add("cur");
+      });
+    }
+    function load(){
+      var b=BZ[i];
+      numEl.textContent="Scenario "+(i+1)+" of "+BZ.length;
+      textEl.textContent=b.t;
+      optsEl.innerHTML="";
+      b.opts.forEach(function(o,oi){
+        var btn=document.createElement("button"); btn.className="bz-opt"; btn.textContent=o;
+        btn.addEventListener("click",function(){ answer(oi,btn); });
+        optsEl.appendChild(btn);
+      });
+      fb.className="bz-fb"; fb.innerHTML="";
+      nextBtn.style.display="none";
+      renderDots();
+    }
+    function answer(oi,btn){
+      if(answered[i]!==null) return;
+      var b=BZ[i], ok=oi===b.a;
+      answered[i]=ok?"ok":"no";
+      if(ok) score++;
+      optsEl.querySelectorAll(".bz-opt").forEach(function(x,xi){ x.disabled=true; if(xi===b.a) x.classList.add("right"); });
+      if(!ok) btn.classList.add("wrong");
+      fb.className="bz-fb show";
+      fb.innerHTML="<div class='bzfh'>"+(ok?"\u2713 Correct \u2014 "+b.opts[b.a]:"\u2717 It's "+b.opts[b.a])+"</div>"+b.e;
+      scoreEl.textContent=score; scorepill.textContent=score+" correct";
+      nextBtn.style.display="block";
+      nextBtn.textContent=i<BZ.length-1?"Next \u2192":"\u21ba Start over";
+      renderDots();
+    }
+    nextBtn.addEventListener("click",function(){
+      if(i<BZ.length-1){ i++; } else { i=0; score=0; answered=new Array(BZ.length).fill(null); scoreEl.textContent="0"; scorepill.textContent="0 correct"; }
+      load();
+    });
+    load();
+  }
+
+  /* ======================= BOOT ======================= */
+  var booted=false;
+  function boot(){
+    if(booted) return; booted=true;
+    wireNav();
+    var inits=[initKT,initRC,initSR,initBM,initGO,initPF,initRD,initAT,initBZ];
+    for(var i=0;i<inits.length;i++){ try{ inits[i](); }catch(err){ if(window.console) console.warn("tool init failed:",err); } }
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot);
+  else boot();
+  window.addEventListener("load",boot);
+})();
+</script>
+</body>
+</html>
